@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+tmp/
+.env
+*.log
+.DS_Store
+.claude/settings.local.json
+__pycache__/

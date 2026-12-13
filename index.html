@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>CQB: Floor by Floor</title>
+  <link rel="stylesheet" href="src/styles/main.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <canvas id="hud-canvas"></canvas>
+    <div id="fps" class="hud-debug" hidden>0 FPS</div>
+    <div id="debug" class="hud-debug hud-debug-left" hidden></div>
+  </div>
+  <div id="safe-probe" aria-hidden="true"></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

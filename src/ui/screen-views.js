@@ -1,0 +1,294 @@
+// DOM content of every screen (title, help, settings, pause, results) in the Tactical HUD look. Each builder returns
+// { node, items: [{ def, el, ... }], activate(id), adjust(id, dir), back(), refresh?() }; navigation lives in screens.js.
+import { getPortrait, PORTRAIT_H, PORTRAIT_W } from './pixel/sprites.js';
+import { THEME } from './theme.js';
+import { el, iconEl, ptext, setPtext, textScales } from './pixel-dom.js';
+import { createSkyline } from './skyline.js';
+import { cycleChoice, SCALE_CHOICES, TOUCH_CHOICES } from '../services/settings.js';
+import { floorTimeRows, formatFloorTime, resultRows, starCriteria, starRating } from './results.js';
+import { formatTime } from './ui-math.js';
+
+const SEG = 10; // slider segments
+
+export const DESKTOP_HELP = [
+  ['WASD / MŨI TÊN', 'DI CHUYỂN'], ['CHUỘT', 'NGẮM, BẤM = BẮN'], ['SHIFT', 'ĐI NHẸ (ÊM)'], ['R', 'NẠP ĐẠN'],
+  ['E', 'CỬA / CẦU THANG'], ['G', 'NÉM CHOÁNG'], ['H', 'NÉM LỰU ĐẠN NỔ'], ['Q / 1 / 2', 'ĐỔI VŨ KHÍ'], ['F', 'ĐỘI: BÁM / GIỮ'],
+  ['ESC / P', 'TẠM DỪNG'], ['M', 'TẮT / BẬT ÂM'],
+];
+export const MOBILE_HELP = [
+  ['CẦN TRÁI', 'DI CHUYỂN (NHẸ = ĐI)'], ['CẦN PHẢI', 'NGẮM, ĐẨY MẠNH = BẮN'], ['NẠP', 'NẠP ĐẠN'], ['CỬA', 'CỬA / CẦU THANG'],
+  ['CHOÁNG', 'NÉM CHOÁNG'], ['NỔ', 'NÉM LỰU ĐẠN NỔ'], ['ĐỔI', 'ĐỔI VŨ KHÍ'], ['ĐỘI', 'BÁM / GIỮ'], ['||', 'TẠM DỪNG'],
+];
+export const TIPS = [
+  'NÚP SAU VẬT CẢN: ĐẠN KHÔNG XUYÊN QUA, ĐỊCH KHÓ NHẮM HƠN.',
+  'NÉM CHOÁNG VÀO PHÒNG TRƯỚC KHI VÀO: ĐỊCH BỊ MÙ VÀ NGHE KHÔNG RÕ.',
+  'MŨI TÊN ĐỎ Ở RÌA MÀN HÌNH LÀ ĐỊCH ĐỒNG ĐỘI BÁO: KHI MŨI TÊN SÁNG LÀ ĐỊCH Ở GẦN.',
+  'LỰU ĐẠN NỔ GÂY SÁT THƯƠNG CẢ ĐỒNG ĐỘI: CHẠY KHI THẤY CẢNH BÁO ĐỎ. VẬT CẢN VÀ TƯỜNG CHẮN ĐƯỢC.',
+  'CON TIN CHỈ ĐƯỢC CỨU KHI KHÔNG CÒN ĐỊCH GẦN. ĐỪNG BẮN NHẦM CON TIN.',
+  'HẠ HẾT ĐỊCH Ở TẦNG, RỒI ĐỨNG TRÊN CẦU THANG LÊN HOẶC BẤM E.',
+];
+
+const onOff = (v) => (v ? 'BẬT' : 'TẮT');
+const SCALE_LABEL = { auto: 'TỰ ĐỘNG', 2: 'X2', 3: 'X3', 4: 'X4' };
+const TOUCH_LABEL = { auto: 'TỰ ĐỘNG', on: 'BẬT', off: 'TẮT' };
+
+// ----- menu items -----
+
+/** One selectable row. def: { id, kind: 'button'|'toggle'|'choice'|'slider', label, primary? }. Returns { def, el, setValue(text|frac) }. */
+function menuItem(def, sc, onSlide) {
+  const b = el('button', `mi mi-${def.kind}${def.primary ? ' primary' : ''}`);
+  b.type = 'button';
+  const opts = { scale: sc.body, color: THEME.hudText, selColor: THEME.amber };
+  const mk = el('span', 'mk');
+  mk.append(iconEl('play', { scale: sc.body, color: THEME.amber, selColor: THEME.amber }));
+  const label = ptext(def.label, opts);
+  label.classList.add('ml');
+  b.append(mk, label);
+  const item = { def, el: b };
+  if (def.kind === 'slider') {
+    const track = el('span', 'sl');
+    for (let i = 0; i < SEG; i++) track.append(el('i'));
+    const pct = el('span', 'mv');
+    pct.append(ptext('0%', opts));
+    b.append(track, pct);
+    item.setValue = (frac) => {
+      const on = Math.round(frac * SEG);
+      [...track.children].forEach((s, i) => s.classList.toggle('on', i < on));
+      setPtext(pct.firstChild, `${Math.round(frac * 100)}%`, opts);
+    };
+    const at = (e) => {
+      const r = track.getBoundingClientRect();
+      onSlide(def.id, Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * SEG) / SEG);
+    };
+    let drag = false;
+    track.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      drag = true;
+      try { track.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+      at(e);
+    });
+    track.addEventListener('pointermove', (e) => { if (drag) at(e); });
+    for (const t of ['pointerup', 'pointercancel']) track.addEventListener(t, () => { drag = false; });
+    track.addEventListener('click', (e) => e.stopPropagation());
+  } else if (def.kind !== 'button') {
+    const v = el('span', 'mv');
+    v.append(ptext('-', { ...opts, color: THEME.amber, selColor: THEME.amber }));
+    b.append(v);
+    item.setValue = (text) => setPtext(v.firstChild, text, { ...opts, color: THEME.amber, selColor: THEME.amber });
+  }
+  return item;
+}
+
+function plate(cls = '') {
+  return el('div', `plate ${cls}`.trim());
+}
+
+function heading(text, sc, color = THEME.amber) {
+  const h = el('div', 'hd');
+  h.append(ptext(text, { scale: sc.head, color }));
+  return h;
+}
+
+const note = (text, sc, color = THEME.muted) => {
+  const p = el('p', 'note');
+  p.append(ptext(text, { scale: sc.body, color }));
+  return p;
+};
+
+function itemList(defs, sc, ctx, cls = 'menu') {
+  const box = el('div', cls);
+  const items = defs.map((d) => menuItem(d, sc, (id, f) => ctx.onSlide?.(id, f)));
+  box.append(...items.map((i) => i.el));
+  return { box, items };
+}
+
+// ----- views -----
+
+function titleView(ctx) {
+  const sc = ctx.sc;
+  const node = el('div', 'scr title');
+  const sky = createSkyline(7);
+  sky.canvas.className = 'sky';
+  const main = el('div', 'title-main');
+  const art = plate('art');
+  const portrait = el('canvas', 'portrait');
+  portrait.width = PORTRAIT_W;
+  portrait.height = PORTRAIT_H;
+  portrait.getContext('2d').drawImage(getPortrait('swat-leader', 0), 0, 0);
+  art.append(portrait);
+  const side = plate('title-side');
+  const logo = el('div', 'logo');
+  logo.append(ptext('CQB', { scale: sc.title, color: THEME.amber }), ptext('FLOOR BY FLOOR', { scale: sc.head, color: THEME.hudText }));
+  const defs = [
+    { id: 'start', kind: 'button', label: 'BẮT ĐẦU', primary: true },
+    { id: 'help', kind: 'button', label: 'HƯỚNG DẪN' },
+    { id: 'settings', kind: 'button', label: 'CÀI ĐẶT' },
+  ];
+  const { box, items } = itemList(defs, sc, ctx);
+  side.append(logo, note('GIẢI CỨU TÒA NHÀ — DỌN SẠCH 5 TẦNG, CỨU CON TIN', sc), box);
+  main.append(art, side);
+  node.append(sky.canvas, main, el('div', 'hintbar').appendChild(ptext('W/S HOẶC MŨI TÊN: CHỌN · ENTER: XÁC NHẬN', { scale: sc.body, color: THEME.muted })).parentNode);
+  return {
+    node, items, tick: (ms) => sky.tick(ms),
+    activate: (id) => (id === 'start' ? ctx.h.onStart() : ctx.go(id, { from: 'title' })),
+    adjust: () => {},
+    back: () => {},
+  };
+}
+
+function helpRows(title, rows, sc) {
+  const col = plate('col');
+  col.append(el('div', 'ch').appendChild(ptext(title, { scale: sc.body, color: THEME.amber })).parentNode);
+  for (const [k, v] of rows) {
+    const r = el('div', 'hrow');
+    const key = el('span', 'hk');
+    key.append(ptext(k, { scale: sc.body, color: THEME.amber }));
+    const val = el('span', 'hv');
+    val.append(ptext(v, { scale: sc.body, color: THEME.hudText }));
+    r.append(key, val);
+    col.append(r);
+  }
+  return col;
+}
+
+function helpView(ctx) {
+  const sc = ctx.sc;
+  const node = el('div', 'scr dialog plate help');
+  const cols = el('div', 'cols');
+  cols.append(helpRows('MÁY TÍNH', DESKTOP_HELP, sc), helpRows('ĐIỆN THOẠI', MOBILE_HELP, sc));
+  const tips = plate('col tips');
+  tips.append(el('div', 'ch').appendChild(ptext('MẸO', { scale: sc.body, color: THEME.amber })).parentNode);
+  for (const t of TIPS) {
+    const r = el('div', 'tip');
+    r.append(iconEl('play', { scale: Math.max(1, sc.body - 1), color: THEME.amberDim }), ptext(t, { scale: sc.body, color: THEME.hudText }));
+    tips.append(r);
+  }
+  const { box, items } = itemList([{ id: 'back', kind: 'button', label: 'QUAY LẠI', primary: true }], sc, ctx, 'menu row');
+  node.append(heading('HƯỚNG DẪN', sc), cols, tips, box);
+  const back = () => ctx.go(ctx.from ?? 'title');
+  return { node, items, activate: back, adjust: () => {}, back };
+}
+
+function settingsView(ctx) {
+  const sc = ctx.sc;
+  const st = ctx.h.settings;
+  const node = el('div', 'scr dialog plate settings');
+  const defs = [
+    { id: 'volume', kind: 'slider', label: 'ÂM LƯỢNG' },
+    { id: 'muted', kind: 'toggle', label: 'TẮT TIẾNG' },
+    { id: 'shake', kind: 'toggle', label: 'RUNG MÀN HÌNH' },
+    { id: 'scale', kind: 'choice', label: 'ĐỘ PHÓNG PIXEL' },
+    { id: 'fps', kind: 'toggle', label: 'HIỆN FPS' },
+    { id: 'colorblind', kind: 'toggle', label: 'MÀU CHO NGƯỜI MÙ MÀU' },
+    { id: 'touch', kind: 'choice', label: 'ĐIỀU KHIỂN CẢM ỨNG' },
+    { id: 'haptics', kind: 'toggle', label: 'RUNG KHI CHẠM' },
+    { id: 'back', kind: 'button', label: 'QUAY LẠI', primary: true },
+  ];
+  const { box, items } = itemList(defs.slice(0, -1), sc, ctx, 'menu grid');
+  const backList = itemList(defs.slice(-1), sc, ctx, 'menu row');
+  const all = [...items, ...backList.items];
+  const byId = Object.fromEntries(all.map((i) => [i.def.id, i]));
+  const refresh = () => {
+    byId.volume.setValue(st.value('volume'));
+    byId.muted.setValue(onOff(st.value('muted')));
+    byId.shake.setValue(onOff(st.value('shake')));
+    byId.scale.setValue(SCALE_LABEL[st.value('scale')]);
+    byId.fps.setValue(onOff(st.value('fps')));
+    byId.colorblind.setValue(onOff(st.value('colorblind')));
+    byId.touch.setValue(TOUCH_LABEL[st.value('touch')]);
+    byId.haptics.setValue(onOff(st.value('haptics')));
+  };
+  const SLIDE_STEP = 0.1;
+  const adjust = (id, dir) => {
+    if (id === 'volume') st.set('volume', Math.round((st.value('volume') + dir * SLIDE_STEP) * 10) / 10);
+    else if (id === 'scale') st.set('scale', cycleChoice(SCALE_CHOICES, st.value('scale'), dir));
+    else if (id === 'touch') st.set('touch', cycleChoice(TOUCH_CHOICES, st.value('touch'), dir));
+    else st.set(id, !st.value(id));
+    refresh();
+  };
+  ctx.onSlide = (id, frac) => { st.set(id, frac); refresh(); };
+  node.append(heading('CÀI ĐẶT', sc), box, backList.box);
+  refresh();
+  const back = () => ctx.go(ctx.from ?? 'title');
+  return { node, items: all, activate: back, adjust, back, refresh };
+}
+
+function pauseView(ctx) {
+  const sc = ctx.sc;
+  const node = el('div', 'scr dialog plate small');
+  const defs = [
+    { id: 'resume', kind: 'button', label: 'TIẾP TỤC', primary: true },
+    { id: 'floor', kind: 'button', label: 'CHƠI LẠI TẦNG' },
+    { id: 'settings', kind: 'button', label: 'CÀI ĐẶT' },
+    { id: 'menu', kind: 'button', label: 'VỀ MENU' },
+  ];
+  const { box, items } = itemList(defs, sc, ctx);
+  const g = ctx.game;
+  const info = g ? `TẦNG ${g.floorIndex + 1}/${g.floorsTotal} · ${formatTime(g.stats.timeSec)}` : '';
+  node.append(heading('TẠM DỪNG', sc), note(info, sc), box);
+  const act = { resume: () => ctx.h.onResume(), floor: () => ctx.h.onRestartFloor(), settings: () => ctx.go('settings', { from: 'pause' }), menu: () => ctx.h.onMenu() };
+  return { node, items, activate: (id) => act[id](), adjust: () => {}, back: () => ctx.h.onResume() };
+}
+
+function starsRow(n, sc) {
+  const row = el('div', 'stars');
+  for (let i = 0; i < 3; i++) row.append(iconEl('star', { scale: sc.head, color: i < n ? THEME.amber : THEME.track }));
+  return row;
+}
+
+function statLine(k, v, sc, tone) {
+  const r = el('div', 'srow');
+  const col = tone === 'bad' ? THEME.danger : THEME.hudText;
+  const a = el('span', 'sk');
+  a.append(ptext(k, { scale: sc.body, color: THEME.muted }));
+  const b = el('span', 'sv');
+  b.append(ptext(v, { scale: sc.body, color: col }));
+  r.append(a, b);
+  return r;
+}
+
+function resultsView(ctx, victory) {
+  const sc = ctx.sc;
+  const g = ctx.game;
+  const node = el('div', `scr dialog plate results ${victory ? 'good' : 'bad'}`);
+  const head = heading(victory ? 'NHIỆM VỤ HOÀN THÀNH' : 'NHIỆM VỤ THẤT BẠI', sc, victory ? THEME.safe : THEME.danger);
+  const cols = el('div', 'cols');
+  const left = plate('col');
+  for (const [k, v, tone] of resultRows(g, victory)) left.append(statLine(k, v, sc, tone));
+  const right = plate('col');
+  right.append(el('div', 'ch').appendChild(ptext('THỜI GIAN TỪNG TẦNG', { scale: sc.body, color: THEME.amber })).parentNode);
+  for (const row of floorTimeRows(ctx.h.floorTimes(), g)) {
+    right.append(statLine(`TẦNG ${row.floor}`, formatFloorTime(row), sc, row.state === 'current' && !victory ? 'bad' : null));
+  }
+  cols.append(left, right);
+  node.append(head);
+  if (victory) {
+    node.append(starsRow(starRating(g, true), sc));
+    const crit = el('div', 'crit');
+    for (const c of starCriteria(g, true)) {
+      const r = el('div', 'tip');
+      r.append(iconEl('star', { scale: 1, color: c.ok ? THEME.amber : THEME.track }), ptext(c.text, { scale: sc.body, color: c.ok ? THEME.hudText : THEME.muted }));
+      crit.append(r);
+    }
+    node.append(crit);
+  }
+  node.append(cols);
+  const defs = [
+    { id: 'again', kind: 'button', label: 'CHƠI LẠI', primary: true },
+    { id: 'menu', kind: 'button', label: 'VỀ MENU' },
+  ];
+  const { box, items } = itemList(defs, sc, ctx, 'menu row');
+  node.append(box);
+  return { node, items, activate: (id) => (id === 'again' ? ctx.h.onRestart() : ctx.h.onMenu()), adjust: () => {}, back: () => {} };
+}
+
+export const VIEWS = {
+  title: titleView,
+  help: helpView,
+  settings: settingsView,
+  pause: pauseView,
+  gameOver: (ctx) => resultsView(ctx, false),
+  victory: (ctx) => resultsView(ctx, true),
+};
+
+export { textScales };
