@@ -1,6 +1,6 @@
 {
   "name": "c8bit",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "C8bit is a pixel-art tactical game set in a five-storey office building.",
   "type": "module",

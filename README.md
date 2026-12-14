@@ -5,7 +5,7 @@ của một tòa nhà 5 tầng (sảnh + 4 tầng văn phòng) bị khủng bố
 tranh, tiếng ồn thu hút kẻ địch, con tin cần giải cứu và đồng đội AI. Chạy thẳng trên trình duyệt, JavaScript thuần
 (ES modules), không phụ thuộc thư viện nào.
 
-**v0.2.2** — Chọn **Toàn màn hình** trong menu chính hoặc khi tạm dừng. Trên iPhone, chọn **Chia sẻ → Thêm vào Màn hình chính**, bật **Mở dưới dạng ứng dụng web** nếu có rồi mở C8bit bằng biểu tượng mới. Khi chơi ngang với thanh công cụ trình duyệt, hãy chọn mức thu phóng tự động để thấy nhiều bản đồ hơn.
+**v0.2.3** — Trên điện thoại, **Bắt đầu** sẽ yêu cầu toàn màn hình rồi khóa màn hình ngang nếu trình duyệt hỗ trợ. Khi về menu, game nhả khóa xoay. Nếu iPhone vẫn hiện thanh công cụ, chọn **Chia sẻ → Thêm vào Màn hình chính**, bật **Mở dưới dạng ứng dụng web** nếu có rồi mở C8bit bằng biểu tượng mới. Tắt khóa hướng dọc và xoay máy nếu màn hình vẫn đứng.
 
 Kế hoạch và đặc tả chi tiết: [docs/PLAN.md](docs/PLAN.md) (các file con trong `docs/specs/`).
 

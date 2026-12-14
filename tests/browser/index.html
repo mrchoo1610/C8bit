@@ -61,7 +61,7 @@
       doc.querySelector('.title-credit a') === link && doc.querySelector('.title-credit .game-version'),
       'Trở về màn hình chính với đúng logo, phiên bản và liên kết');
   }
-  window.addEventListener('load', () => {
+  window.addEventListener('load', async () => {
     try {
       const [normal, debug] = document.querySelectorAll('iframe');
       play(normal, false);
@@ -79,11 +79,31 @@
       doc.documentElement.requestFullscreen = function () { target = this; };
       click('TOÀN MÀN HÌNH');
       check(target === doc.documentElement, 'Yêu cầu toàn màn hình cho cả game và các nút');
+      target = null;
+      const media = win.matchMedia.bind(win);
+      win.matchMedia = (q) => q === '(pointer: coarse)' ? { matches: true } : media(q);
+      const calls = [];
+      Object.defineProperty(win.screen, 'orientation', { value: {
+        lock: async (mode) => calls.push(mode),
+        unlock: () => calls.push('unlock'),
+      } });
       click('BẮT ĐẦU');
+      check(target === doc.documentElement && !calls.length, 'Bắt đầu yêu cầu toàn màn hình ngay trong lần chạm');
+      await Promise.resolve();
+      check(calls.join() === 'landscape', 'Khóa ngang sau khi yêu cầu toàn màn hình hoàn tất');
       const buttons = doc.querySelector('.touch-buttons').getBoundingClientRect();
       const pause = doc.querySelector('.tpause').getBoundingClientRect();
       check(buttons.width === 126 && buttons.bottom <= 170 && pause.right < buttons.left && pause.width === 52,
         'Các nút cảm ứng nằm cạnh nút tạm dừng trên màn hình ngang thấp');
+      doc.querySelector('.tpause').dispatchEvent(new win.PointerEvent('pointerdown'));
+      click('VỀ MENU');
+      check(calls.at(-1) === 'unlock', 'Nhả khóa xoay khi về menu');
+      doc.documentElement.requestFullscreen = async () => { throw new Error('denied'); };
+      win.screen.orientation.lock = async () => { throw new Error('unsupported'); };
+      click('BẮT ĐẦU');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      check(!doc.querySelector('#screens.open') && !doc.querySelector('#touch').hidden,
+        'Vẫn chơi được khi trình duyệt từ chối cả hai yêu cầu');
       status.textContent = 'Đạt tất cả kiểm tra';
       status.dataset.status = 'pass';
     } catch (error) {

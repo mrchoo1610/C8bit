@@ -61,7 +61,10 @@ const screens = createScreens({
   intro: document.getElementById('game-intro'),
   credit: document.querySelector('.title-credit'),
   settings,
-  onStart: startGame,
+  onStart() {
+    startGame();
+    if (window.matchMedia('(pointer: coarse)').matches) void enterMobileView(game);
+  },
   onResume: resumeGame,
   onRestart: startGame,
   onRestartFloor: restartFloor,
@@ -98,6 +101,37 @@ function restartFloor() {
   resumeGame();
 }
 
+// Keep requestFullscreen in the Start click. Never delay gameplay on browser permissions.
+async function enterMobileView(session) {
+  try {
+    if (!document.fullscreenElement && document.fullscreenEnabled) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+  } catch {
+    // Some installed apps may still allow orientation lock.
+  }
+  if (game !== session || ui === 'title') return;
+  try {
+    if (screen.orientation?.lock) {
+      await screen.orientation.lock('landscape');
+      return;
+    }
+  } catch {
+    // The browser or device can require manual rotation.
+  }
+  if (game === session && ui === 'playing' && window.innerHeight > window.innerWidth) {
+    session.messages.push({ text: 'XOAY NGANG ĐIỆN THOẠI', ttl: 4 });
+  }
+}
+
+function releaseOrientation() {
+  try { screen.orientation?.unlock?.(); } catch { /* unsupported in some browsers */ }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) releaseOrientation();
+});
+
 function startGame() {
   audio.unlock();
   newGame();
@@ -111,6 +145,7 @@ function startGame() {
 }
 
 function toMenu() {
+  releaseOrientation();
   ui = 'title';
   inputCtl.reset();
   touch.setVisible(false);
