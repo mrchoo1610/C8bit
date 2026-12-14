@@ -114,6 +114,7 @@ export function createScreens(handlers) {
   };
 
   window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || e.target.closest?.('.online')) return;
     if (cur?.view.capturing?.()) {
       e.preventDefault();
       e.stopImmediatePropagation();

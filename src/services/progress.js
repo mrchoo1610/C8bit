@@ -25,7 +25,7 @@ export function decodeProgress(text) {
         entry.floorIndex !== i || times.floor !== i || !Array.isArray(times.times) ||
         !Number.isFinite(state.stats.timeSec) || state.actors[0].id !== 'player' ||
         !Array.isArray(state.roster) || !Array.isArray(state.hostages)) return null;
-    const game = createGame(state.seed);
+    const game = createGame(state.seed, state.difficulty, state.campaign);
     state.difficulty = difficultyId(state.difficulty);
     const grid = game.grid;
     const bytes = data => {

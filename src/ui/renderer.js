@@ -1149,6 +1149,17 @@ export function createRenderer(ctx) {
       const leaking = gc && (gc.state === 'leaking' || gc.state === 'primed') ? gc : null;
       const shx = leaking ? leakShake(clock).dx : 0; // the cylinder shakes 1 px while it hisses
       drawSolidTile(g, atlas, grid, decor, tx, ty, tx * ART_TILE - ox + shx, dy);
+        if (stateNow.floor.file && t === TILE.COVER && !gc && (tx + ty) % 2 === 0) {
+          const x = tx * ART_TILE - ox;
+          g.fillStyle = '#162838';
+          g.fillRect(x + 1, dy - 3, 14, 16);
+          for (let k = 0; k < 4; k++) {
+            g.fillStyle = '#395365';
+            g.fillRect(x + 2, dy - 2 + k * 4, 12, 3);
+            g.fillStyle = (Math.floor(clock * 3) + k + tx) % 4 ? '#48ded3' : '#d9a643';
+            g.fillRect(x + 3, dy - 1 + k * 4, 2, 1);
+          }
+        }
       if (leaking && stateNow && isTileVisible(stateNow, tx, ty)) drawJet(g, leaking, tx * ART_TILE - ox + shx, dy);
       const ext = t === TILE.WALL && extNow.size ? extNow.get(tx + ty * grid.w) : null;
       if (ext) g.drawImage(extinguisherSprite(ext.broken), tx * ART_TILE - ox + 4, dy + 4); // on the south face (dynamic overlay)
@@ -1394,6 +1405,21 @@ export function createRenderer(ctx) {
     drawSplats(g, state, ox, oy);
     drawCasings(g, state, ox, oy);
     drawStairsGlow(g, state, ox, oy);
+    if (state.floor.file) {
+      const file = state.floor.file;
+      const x = file.x * ART_TILE - ox, y = file.y * ART_TILE - oy;
+      g.fillStyle = '#103945';
+      g.fillRect(x, y, 16, 16);
+      g.fillStyle = state.collected ? '#466773' : '#60fff4';
+      g.fillRect(x + 1, y + 13, 14, 1);
+      if (!state.collected) {
+        const top = y + 3 + Math.round(Math.sin(clock * 4));
+        g.fillRect(x + 3, top, 5, 2);
+        g.fillRect(x + 3, top + 2, 10, 6);
+        g.fillStyle = '#168899';
+        g.fillRect(x + 4, top + 3, 8, 1);
+      }
+    }
     // 2. rows north -> south: solids, then pending occlusion overlays, then actors by feet y
     const drawables = collectDrawables(state, dt);
     let di = 0;

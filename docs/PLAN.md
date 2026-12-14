@@ -21,7 +21,7 @@ This file is the root plan. Details live in [`docs/specs/`](specs/):
 
 ## 1. Tech stack
 - Vanilla JavaScript (ES modules), HTML5 Canvas 2D, CSS. **No build step, no runtime deps.**
-- Node 20+ runs core, UI and service tests via `npm test` (`node --test`). See [testing](specs/08-testing.md) for browser checks and seeded simulations.
+- Node 24 runs core, UI and SQLite service tests via `npm test` (`node --test`). See [testing](specs/08-testing.md) for browser checks and seeded simulations.
 - Dev server: `npm run serve` → `python -m http.server 8137` (ES modules do not load from `file://`).
 - Audio: WebAudio synthesized sounds (no audio files).
 
@@ -110,6 +110,11 @@ Implement ONE phase at a time; do not start the next phase before the current on
 | P16 ✅ | Touch settings | [07](specs/07-ui.md) | settings, touch controls, HUD layout | Button scale, right inset and stick sensitivity with safe-area limits. |
 | P17 ✅ | Local autosave and continue | [06](specs/06-game-flow.md) | progress, main, title | Mid-floor restore, restart point, confirm overwrite, clear completed runs. |
 | P18 ✅ | Difficulty presets | [08](specs/08-testing.md) | difficulty, settings, progress, balance | Easy, normal and hard with fixed per-run settings and legacy save support. |
+| P19 ✅ | Archive campaign | archive.js | map, HUD, minimap, progress | Reach a file on each of five floors before leaving. |
+| P20 ✅ | Profile | history.js | profile, results | Five badges, totals and last 30 completed runs on this browser. |
+| P21 ✅ | Weather and sound | skyline.js | renderer, audio | Menu rain, animated racks, fan ambience and pickup chime. |
+| P22 ✅ | Offline play | sw.js | scripts/offline.mjs | Cache game assets per release, exclude API calls. |
+| P23 ✅ | Accounts and rankings | server/api.mjs | profile, Compose, SQLite | Optional publishing, top 20 per mode and campaign. Client-reported results. |
 
 Playable milestones include **P4** (sandbox), **P7** (first encounter), **P9** (full game loop), **P12** (release), **P13** (UI upgrade), **P14c** (interactive environments), **P15** (stability) and **P17** (resume).
 

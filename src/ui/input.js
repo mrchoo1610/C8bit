@@ -34,6 +34,7 @@ export function createInput(canvas, camera, bindings = () => DEFAULT_KEYS) {
   // Shift changes the printed digit on many layouts, including on keyup.
   const mappedKey = e => actionKey(bindings(), /^Digit[0-9]$/.test(e.code) ? e.code.slice(-1) : e.key.toLowerCase());
   const onKeyDown = (e) => {
+    if (e.target?.tagName === 'INPUT') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = mappedKey(e);
     if (!k) return;

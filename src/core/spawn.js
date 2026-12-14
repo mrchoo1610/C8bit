@@ -71,6 +71,7 @@ export function spawnFloorActors(state) {
 
 /** Load floor i: fresh grid copy, player at the start tile, new actors, reset fog and per-floor flags. */
 export function loadFloor(state, i) {
+  state.collected = false;
   state.floorIndex = i;
   state.floor = state.building.floors[i];
   state.grid = state.floor.grid.clone();

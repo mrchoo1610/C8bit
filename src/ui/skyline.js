@@ -102,25 +102,36 @@ function drawWindows(g, list, dim, tick) {
   }
 }
 
-/** Returns { canvas, tick(ms) }: tick redraws the window layer at 4 Hz at most (call every frame, it is cheap). */
+/** Rain updates at 20 Hz, window lights at 4 Hz. */
 export function createSkyline(seed = 7) {
   const plan = planSkyline(seed);
   const stat = makeCanvas(SKY_W, SKY_H);
   drawStatic(stat.g, plan);
   const out = makeCanvas(SKY_W, SKY_H);
   let lastStep = -1;
-  function paint(step) {
+  const rain = !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function paint(frame) {
+    const step = Math.floor(frame / 5);
     const g = out.g;
     g.drawImage(stat.canvas, 0, 0);
     drawWindows(g, plan.farWindows, true, step);
     drawWindows(g, plan.towerWindows, false, step);
+    if (rain) {
+      g.fillStyle = 'rgba(143,206,235,.24)';
+      for (let i = 0; i < 86; i++) {
+        const x = (i * 73 + frame) % SKY_W;
+        const y = (i * i * 17 + frame * (3 + i % 3)) % SKY_H;
+        g.fillRect(x, y, 1, 2);
+        g.fillRect(x + 1, y + 2, 1, 1);
+      }
+    }
   }
   paint(0);
   return {
     canvas: out.canvas,
     plan,
     tick(nowMs) {
-      const step = Math.floor(nowMs / 250);
+      const step = Math.floor(nowMs / 50);
       if (step === lastStep) return;
       lastStep = step;
       paint(step);

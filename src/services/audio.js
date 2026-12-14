@@ -32,6 +32,7 @@ export function createAudio(opts = {}) {
   let ctx = null;
   let master = null;
   let noiseBuf = null;
+  let ambience = null;
   let active = 0;
   const last = new Map();
   let muted = readStore(LS_MUTE, '0') === '1';
@@ -65,6 +66,26 @@ export function createAudio(opts = {}) {
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return buf;
+  }
+
+  // A low, filtered fan wash in the data centre. Pause stops the loop.
+  function archiveAmbience(enabled) {
+    if (!ctx || enabled === !!ambience) return;
+    if (!enabled) {
+      ambience.stop();
+      ambience = null;
+      return;
+    }
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 360;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.095;
+    ambience = ctx.createBufferSource();
+    ambience.buffer = noiseBuf;
+    ambience.loop = true;
+    ambience.connect(low).connect(gain).connect(master);
+    ambience.start();
   }
 
   // ----- voices -----
@@ -130,6 +151,7 @@ export function createAudio(opts = {}) {
   const click = (sp, at = 0, gain = 0.25) => noise({ at, dur: 0.02, f0: 2600, q: 2, gain, sp, band: true });
 
   const RECIPES = {
+    file: () => [660, 990, 1320].forEach((f, i) => tone({ at: i * 0.075, type: 'sine', dur: 0.18, f0: f, gain: 0.14 })),
     carbine: (sp) => {
       noise({ dur: 0.16, f0: 3600, f1: 700, gain: 0.5, sp });
       tone({ dur: 0.09, f0: 150, f1: 50, gain: 0.5, sp });
@@ -246,6 +268,7 @@ export function createAudio(opts = {}) {
       case 'spotted': return 'spotted';
       case 'callout': return 'callout';
       case 'floorCleared': return 'cleared';
+      case 'file': return 'file';
       case 'hostageRescued': return 'rescued';
       case 'victory': return 'victory';
       case 'playerDead': return 'death';
@@ -298,5 +321,5 @@ export function createAudio(opts = {}) {
 
   for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, unlock, { passive: true });
 
-  return { play, unlock, toggleMute, setMuted, setVolume, isMuted: () => muted, getVolume: () => volume };
+  return { play, unlock, archiveAmbience, toggleMute, setMuted, setVolume, isMuted: () => muted, getVolume: () => volume };
 }

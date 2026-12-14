@@ -155,6 +155,11 @@ export function createMinimap(canvas, scale = MM_SCALE) {
     g.drawImage(layer, 0, 0);
     drawStairs(state, t);
     drawDots(state, t);
+    if (state.floor.file && !state.collected) {
+      const { x, y } = state.floor.file;
+      g.fillStyle = Math.floor(t * 3) % 2 ? '#50f5ef' : '#fff';
+      g.fillRect(x * S - 1, y * S - 1, S + 2, S + 2);
+    }
   }
 
   return { draw, setScale, canvas };

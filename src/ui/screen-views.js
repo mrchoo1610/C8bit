@@ -9,6 +9,8 @@ import { cycleChoice, SCALE_CHOICES, TOUCH_CHOICES } from '../services/settings.
 import { floorTimeRows, formatFloorTime, resultRows, starCriteria, starRating } from './results.js';
 import { formatTime } from './ui-math.js';
 import { difficulty, difficulties } from '../core/difficulty.js';
+import { badges } from '../services/history.js';
+import { profilePanel } from './profile.js';
 import { ACTIONS, actionKey, DEFAULT_KEYS, keyName, validKey } from '../services/bindings.js';
 
 const SEG = 10; // slider segments
@@ -146,11 +148,16 @@ function titleView(ctx) {
   const defs = [
     ...(saved ? [{ id: 'continue', kind: 'button', label: 'TIẾP TỤC F' + saved, primary: true }] : []),
     { id: 'start', kind: 'button', label: 'BẮT ĐẦU', primary: !saved },
+    { id: 'campaign', kind: 'choice', label: 'BẢN ĐỒ' },
+    { id: 'profile', kind: 'button', label: 'HỒ SƠ' },
     { id: 'help', kind: 'button', label: 'HƯỚNG DẪN' },
     { id: 'settings', kind: 'button', label: 'CÀI ĐẶT' },
     ...fullscreenItems(),
   ];
   const { box, items } = itemList(defs, sc, ctx);
+  const campaign = items.find(i => i.def.id === 'campaign');
+  const showMap = () => campaign.setValue(ctx.h.settings.value('campaign') === 'archive' ? 'KHO DỮ LIỆU' : 'CƠ QUAN');
+  showMap();
   side.append(intro, box, credit);
   main.append(art, side);
   node.append(sky.canvas, main, el('div', 'hintbar').appendChild(ptext('W/S HOẶC MŨI TÊN: CHỌN · ENTER: XÁC NHẬN', { scale: sc.body, color: THEME.muted })).parentNode);
@@ -165,7 +172,11 @@ function titleView(ctx) {
       }
       ctx.go(id, { from: 'title' });
     },
-    adjust: () => {},
+    adjust(id) {
+      if (id !== 'campaign') return;
+      ctx.h.settings.set('campaign', ctx.h.settings.value('campaign') === 'archive' ? 'classic' : 'archive');
+      showMap();
+    },
     back: () => {},
   };
 }
@@ -347,7 +358,9 @@ function pauseView(ctx) {
   const { box, items } = itemList(defs, sc, ctx);
   const g = ctx.game;
   const info = g ? `TẦNG ${g.floorIndex + 1}/${g.floorsTotal} · ${formatTime(g.stats.timeSec)}` : '';
-  node.append(heading('TẠM DỪNG', sc), note(info + ' · ' + difficulty(g?.difficulty).label, sc), box);
+  node.append(heading('TẠM DỪNG', sc), note(info + ' · ' + difficulty(g?.difficulty).label, sc));
+  if (g?.floor.file) node.append(note(g.collected ? 'ĐÃ LẤY HỒ SƠ' : 'ĐẾN CHẤM XANH LẤY HỒ SƠ', sc));
+  node.append(box);
   const act = { resume: () => ctx.h.onResume(), floor: () => ctx.h.onRestartFloor(), settings: () => ctx.go('settings', { from: 'pause' }), menu: () => ctx.h.onMenu() };
   return { node, items, activate: (id) => id === 'fullscreen' ? toggleFullscreen() : act[id](), adjust: () => {}, back: () => ctx.h.onResume() };
 }
@@ -384,6 +397,11 @@ function resultsView(ctx, victory) {
   }
   cols.append(left, right);
   node.append(head, note('ĐỘ KHÓ · ' + difficulty(g.difficulty).label, sc));
+  if (!g.debugUsed && ctx.h.history.runs[0]?.newBadges.length) {
+    const unlocked = el('div', 'note');
+    unlocked.textContent = 'Thành tích mới · ' + ctx.h.history.runs[0].newBadges.map(k => badges[k]).join(' · ');
+    node.append(unlocked);
+  }
   if (g.debugUsed) {
     node.append(note('VÁN DEBUG — KHÔNG XẾP HẠNG', sc, THEME.amber));
   } else if (victory) {
@@ -407,6 +425,13 @@ function resultsView(ctx, victory) {
 }
 
 export const VIEWS = {
+  profile(ctx) {
+    const node = el('div', 'scr dialog plate');
+    const { box, items } = itemList([{ id: 'back', kind: 'button', label: 'QUAY LẠI' }], ctx.sc, ctx, 'menu row');
+    node.append(heading('HỒ SƠ', ctx.sc), box, profilePanel(ctx.h.history));
+    const back = () => ctx.go('title');
+    return { node, items, activate: back, back, adjust() {} };
+  },
   title: titleView,
   help: helpView,
   settings: settingsView,

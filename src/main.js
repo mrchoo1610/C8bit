@@ -15,6 +15,7 @@ import { createRenderer, pixelScale, setPixelScaleOverride } from './ui/renderer
 import { applyColorblind, installCssVars } from './ui/theme.js';
 import { createSettings } from './services/settings.js';
 import { progressStore } from './services/progress.js';
+import { createHistory } from './services/history.js';
 import { createHaptics, hitsPlayer } from './ui/haptics.js';
 import { captureFloorEntry, restoreFloorEntry } from './core/floor-snapshot.js';
 import { createFloorTimes, recordFloorTimes } from './ui/results.js';
@@ -36,6 +37,7 @@ const fixture = window.parent !== window && new URLSearchParams(location.search)
 let storage = null;
 try { storage = fixture ? sessionStorage : localStorage; } catch { /* Storage blocked */ }
 const settings = createSettings(storage);
+const historyLog = createHistory(storage);
 const renderer = createRenderer(ctx);
 const audio = createAudio({ volume: settings.value('volume'), muted: settings.value('muted'), persist: false }); // settings own persistence
 const haptics = createHaptics({ enabled: () => settings.value('haptics') });
@@ -77,6 +79,7 @@ const screens = createScreens({
   intro: document.getElementById('game-intro'),
   credit: document.querySelector('.title-credit'),
   settings,
+  history: historyLog.data,
   savedFloor: () => savedRun ? savedRun.game.floorIndex + 1 : 0,
   onContinue() {
     audio.unlock();
@@ -231,7 +234,9 @@ function updateUiState(dt) {
   }
   if (game.floorIndex !== introFloor) {
     introFloor = game.floorIndex;
-    screens.floorIntro(`TẦNG ${game.floorIndex + 1} — ${floorKindLabel(game.floor.kind)}`, introObjective(enemiesRemaining(game), game.floor.hostageSpawns?.length ?? 0));
+    const archive = game.campaign === 'archive';
+    screens.floorIntro(`TẦNG ${game.floorIndex + 1} — ${archive ? 'KHO DỮ LIỆU' : floorKindLabel(game.floor.kind)}`,
+      archive ? 'LẤY HỒ SƠ XANH VÀ DỌN TẦNG' : introObjective(enemiesRemaining(game), game.floor.hostageSpawns?.length ?? 0));
   }
 }
 
@@ -240,7 +245,7 @@ function randomSeed() {
 }
 
 function newGame() {
-  game = createGame(randomSeed(), settings.value('difficulty'));
+  game = createGame(randomSeed(), settings.value('difficulty'), settings.value('campaign'));
   floorEntry = captureFloorEntry(game);
   floorTimes = createFloorTimes();
   resetFeedback(feedback);
@@ -328,6 +333,7 @@ function resize() {
 window.addEventListener('resize', resize);
 
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
   if (e.repeat) return;
   const k = e.key.toLowerCase();
   if (k === '`' && debugEnabled) toggleDebug();
@@ -359,7 +365,10 @@ function step(dt) {
   if (game.events.some((e) => e.type === 'nextFloor')) renderer.updateCamera(camera, view, game, inputCtl.input, 0, true);
   game.events.length = 0;
   if (!game.debugUsed && (game.phase === 'victory' || game.phase === 'gameOver')) {
-    if (previousPhase !== game.phase) progress.clear();
+    if (previousPhase !== game.phase) {
+      progress.clear();
+      if (!debugEnabled) historyLog.finish(game);
+    }
   } else if ((previousPhase === 'transition' && game.phase === 'playing') || game.stats.timeSec - lastSave >= 10) saveRun();
 }
 
@@ -378,6 +387,7 @@ function drawFeedback(reticle, scale) {
 }
 
 function render(dt) {
+  audio.archiveAmbience(ui === 'playing' && game.campaign === 'archive');
   if (touch.isEnabled() !== layoutTouch) relayout();
   renderer.updateCamera(camera, view, game, inputCtl.input, dt);
   feedbackTick(feedback, dt, game);
@@ -430,6 +440,7 @@ function frame(now) {
 
 window.addEventListener('pagehide', () => { if (ui === 'playing') saveRun(); });
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) audio.archiveAmbience(false);
   if (document.hidden) pauseGame();
   running = !document.hidden;
   if (running) {
@@ -445,4 +456,15 @@ newGame(); // backdrop for the title screen; a fresh game starts on BẮT ĐẦU
 screens.show('title');
 touch.setVisible(false);
 requestAnimationFrame(frame);
+
+if (!fixture && 'serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      const label = document.createElement('small');
+      label.textContent = 'Có thể chơi ngoại tuyến';
+      document.querySelector('.title-credit')?.append(label);
+    })
+    .catch(() => { /* online-only play is still available */ });
+}
 

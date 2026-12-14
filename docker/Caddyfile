@@ -1,7 +1,10 @@
 :80 {
 	root * /srv/c8bit
 	encode gzip
-	header Cache-Control "no-cache"
+	header /api/* Cache-Control "no-store"
+	reverse_proxy /api/* api:3000
+	@static not path /api/*
+	header @static Cache-Control "no-cache"
 	header /site.webmanifest Content-Type "application/manifest+json"
 	file_server
 }

@@ -1,1 +1,2 @@
 scripts/*.sh text eol=lf
+offline.js text eol=lf

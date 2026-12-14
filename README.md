@@ -1,5 +1,19 @@
 # C8bit
 
+## v0.4.0 · Kho dữ liệu và hồ sơ
+
+- **P19** · Bấm **Bản đồ** để chuyển giữa **Cơ quan** và **Kho dữ liệu** trước khi bắt đầu. Kho dữ liệu dùng khung 5 tầng hiện có, mở thêm lối đi và thay đổi môi trường. Trên mỗi tầng, đến chấm xanh nhấp nháy trên bản đồ nhỏ để lấy hồ sơ, dọn tầng rồi tới cầu thang. Tiếp tục ván giữ nguyên bản đồ.
+- **P20** · **Hồ sơ** lưu 30 ván gần nhất, tổng ván, số lần thắng, số con tin đã cứu và 5 thành tích trong trình duyệt. Tài khoản không đồng bộ dữ liệu này hoặc ván đang chơi.
+- **P21** · Mưa trên menu tôn trọng chế độ giảm chuyển động của thiết bị. Kho dữ liệu có đèn tủ máy, tiếng quạt và âm báo thu thập. Dùng cài đặt âm lượng hoặc tắt tiếng để điều chỉnh.
+- **P22** · Mở game qua HTTPS hoặc localhost. Chờ dòng **Có thể chơi ngoại tuyến** trước khi ngắt mạng. Khi cập nhật, mở lại lúc có mạng rồi đóng tất cả tab và cửa sổ C8bit để bản mới kích hoạt. Trình duyệt có thể dọn bộ nhớ đệm nếu thiếu dung lượng.
+- **P23** · Trong **Hồ sơ**, đăng ký hoặc đăng nhập, chọn bản đồ và độ khó rồi bấm **Đăng kỷ lục**. Chỉ gửi ván thắng tốt nhất phù hợp trong lịch sử hiện có. Top 20 xếp theo số sao giảm dần rồi thời gian tăng dần. Tên, sao và thời gian được công khai. Kết quả do trình duyệt báo, chưa xác minh bằng mô phỏng trên server. Không có khôi phục mật khẩu qua email.
+
+### Dịch vụ tài khoản
+
+Compose chạy dịch vụ Node.js 24 nội bộ. Caddy chuyển tiếp `/api/*` tới dịch vụ này. Mặc định `PUBLIC_ORIGIN=https://c8bit.mimehub.top`. Chỉ đổi trong `.env` nếu dùng tên miền khác, không thêm dấu gạch chéo cuối. Khi thử Compose trên máy cá nhân có thể dùng `PUBLIC_ORIGIN=http://127.0.0.1:8137`. Server Python chỉ phục vụ phần chơi offline.
+
+SQLite lưu trong volume `accounts` của Compose. Giữ volume khi cập nhật. Lệnh `docker compose down -v` sẽ xóa tài khoản và điểm. Khi sao lưu, dừng dịch vụ api, sao chép thư mục `/data` trong container api sang nơi lưu trữ riêng rồi khởi động lại api. Phiên đăng nhập có hạn 7 ngày.
+
 **v0.3.1 · P18** — Chọn **Cài đặt → Độ khó ván mới** trước khi bắt đầu. Lựa chọn được lưu trên trình duyệt. Khi tiếp tục hoặc chơi lại tầng, game giữ mức của ván hiện tại. Ván từ v0.3.0 dùng mức Thường.
 
 | Độ khó | Sát thương đội nhận | HP hồi mỗi người khi lên tầng |
@@ -29,7 +43,7 @@ Kế hoạch và đặc tả chi tiết: [docs/PLAN.md](docs/PLAN.md) (các file
 
 ## Triển khai thủ công trên Linux bằng Docker Compose
 
-Server cần Git, Docker Engine và Docker Compose có hỗ trợ `--wait`. Caddy trong container chỉ phục vụ tệp tĩnh qua HTTP. Cloudflare Tunnel kết nối tên miền với container. Không cần cài web server, Node.js, npm hoặc Python trên máy Linux. GitHub Actions chỉ kiểm tra bản build. Server chỉ cập nhật khi bạn chạy lệnh.
+Server cần Git, Docker Engine và Docker Compose có hỗ trợ `--wait`. Cloudflare Tunnel kết nối tên miền với container web. Không cần cài web server, Node.js, npm hoặc Python trên máy Linux. Server chỉ cập nhật khi bạn chạy lệnh.
 
 ### Lần đầu
 
@@ -98,7 +112,7 @@ URL chính thức là `https://c8bit.mimehub.top/`. Đưa các thư mục `src/`
 Sau khi triển khai, kiểm tra trang chủ, `/favicon.ico`, `/favicon.svg`, `/images/c8bit-share.png` và `/sitemap.xml` trên tên miền thật. Có thể gửi sitemap qua Google Search Console sau khi xác minh quyền sở hữu tên miền. Nếu chuyển tên miền, cập nhật các URL trong `index.html`, `robots.txt`, `sitemap.xml` và `tests/ui/seo.test.js` cùng lúc.
 
 ## Test
-Cần Node >= 20 (không cần cài gói nào).
+Cần Node 24 (không cần cài gói nào). Sau khi sửa game, chạy `npm run offline` và commit cả `offline.js` để cập nhật bản ngoại tuyến.
 ```
 npm test
 npm run simulate          # Kiểm tra 500 tòa nhà từ seed 1, gồm cả kết quả tầng cuối

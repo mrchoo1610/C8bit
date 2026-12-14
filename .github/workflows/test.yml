@@ -12,6 +12,8 @@ jobs:
         run: |
           ./scripts/deploy.sh --no-pull
           base=http://127.0.0.1:8137
+          curl -fsS "$base/api/board?campaign=classic&mode=normal" | grep -F '"rows"'
+          curl -fsS "$base/sw.js" | cmp - sw.js
           curl -fsS "$base/" | cmp - index.html
           for file in src/main.js src/styles/main.css favicon.ico favicon.svg site.webmanifest robots.txt sitemap.xml images/c8bit-share.png; do
             curl -fsS "$base/$file" | cmp - "$file"
@@ -32,6 +34,7 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      - run: npm run offline && git diff --exit-code offline.js
       - run: npm run simulate
       - run: npm run balance -- 2
       - name: Browser smoke test

@@ -1,6 +1,7 @@
 // World state + per-step update. Pure: no DOM/window access.
 import { FLOORS, MAP_H, MAP_W, TILE, TILE_SIZE } from './constants.js';
 import { difficultyId } from './difficulty.js';
+import { archiveFloor, collectFile } from './archive.js';
 import { alertAt, DOOR_NOISE_RADIUS, FOOTSTEP_RADIUS, reloadWeapon, shootWeapon } from './combat.js';
 import { processImpacts, tickClouds } from './extinguishers.js';
 import { tickGas } from './gas.js';
@@ -41,9 +42,11 @@ const FRONT_DOT = 0.3; // cos of the "in front" half-angle (~72 deg)
 
 // ---------- creation ----------
 
-export function createGame(seed, mode = 'normal') {
+export function createGame(seed, mode = 'normal', campaign = 'classic') {
   const building = generateBuilding(seed);
+  if (campaign === 'archive') building.floors.forEach(archiveFloor);
   const state = {
+    campaign, collected: false,
     seed,
     difficulty: difficultyId(mode),
     debugUsed: false,
@@ -355,5 +358,6 @@ export function update(state, dt, input = {}) {
   refreshVisibility(state);
   if (state.phase !== 'playing') return;
   updateHostages(state, dt);
+  collectFile(state);
   checkFloorCleared(state);
 }

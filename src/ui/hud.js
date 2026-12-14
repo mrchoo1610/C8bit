@@ -80,7 +80,7 @@ export function createHud(canvas, minimap) {
     const rescued = (state.hostages ?? []).filter((h) => h.rescued).length;
     return {
       floor: `F${state.floorIndex + 1}`,
-      kind: floorKindLabel(state.floor.kind),
+      kind: state.floor.file ? (state.collected ? 'ĐÃ LẤY' : 'TÌM HỒ SƠ') : floorKindLabel(state.floor.kind),
       kills: state.stats.kills,
       mates: state.roster.filter(mate => !mate.dead).length,
       parts: objectiveParts(enemiesRemaining(state), isFloorCleared(state), rescued, state.floor.hostageSpawns?.length ?? 0),

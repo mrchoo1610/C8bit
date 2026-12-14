@@ -10,6 +10,7 @@ export const TOUCH_CHOICES = Object.freeze(['auto', 'on', 'off']);
 
 export const DEFAULTS = Object.freeze({
   difficulty: 'normal',
+  campaign: 'classic',
   buttonSize: 100, buttonOffset: 0, sensitivity: 100,
   bindings: DEFAULT_KEYS,
   volume: 0.6, // 0..1
@@ -32,6 +33,7 @@ export function validate(raw) {
   return {
     bindings: validateKeys(r.bindings),
     difficulty: difficultyId(r.difficulty),
+    campaign: oneOf(r.campaign, ['classic', 'archive'], 'classic'),
     buttonSize: oneOf(r.buttonSize, [100, 110, 125], 100),
     buttonOffset: oneOf(r.buttonOffset, [0, 24, 48], 0),
     sensitivity: oneOf(r.sensitivity, [70, 85, 100, 115, 130], 100),

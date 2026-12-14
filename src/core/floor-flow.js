@@ -25,7 +25,7 @@ export function checkFloorCleared(state) {
   if (state.floorAnnounced || enemiesRemaining(state) > 0) return;
   state.floorAnnounced = true;
   state.events.push({ type: 'floorCleared', floorIndex: state.floorIndex });
-  state.messages.push({ text: clearedMessage(state.floorIndex), ttl: 4 });
+  state.messages.push({ text: state.floor.file && !state.collected ? 'LẤY HỒ SƠ MÀU XANH' : clearedMessage(state.floorIndex), ttl: 4 });
 }
 
 // ---------- stairs ----------
@@ -39,6 +39,11 @@ function stairsDistance(state) {
 }
 
 function useStairs(state) {
+  if (state.floor.file && !state.collected) {
+    if (!state.stairsCooldown) state.messages.push({ text: 'CẦN LẤY HỒ SƠ', ttl: 3 });
+    state.stairsCooldown = STAIRS_RETRY;
+    return;
+  }
   const left = enemiesRemaining(state);
   if (left > 0) {
     if ((state.stairsCooldown ?? 0) <= 0) {

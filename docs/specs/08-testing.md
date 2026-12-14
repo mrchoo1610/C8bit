@@ -12,7 +12,7 @@ Run `npm run balance -- 30 1000 easy` and repeat with `normal` and `hard`. The s
 
 ## P15 regression checks
 
-Run from the project root with Node.js 20 or newer. No npm packages are required.
+Run from the project root with Node.js 24 or newer. No npm packages are required.
 
 | Command or page | What it checks |
 |---|---|

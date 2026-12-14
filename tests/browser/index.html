@@ -45,6 +45,11 @@
       link.target === '_blank' && doc.querySelector('#debug').hidden === !debug,
       debug ? 'Tên, phiên bản và liên kết MimeHub trong chế độ debug' : 'Tên, phiên bản và liên kết MimeHub trong chế độ thường');
     check(doc.querySelector('button [aria-label="TOÀN MÀN HÌNH"]'), 'Toàn màn hình trong menu chính');
+    click('HỒ SƠ');
+    check(screen() === 'profile' && doc.querySelector('.online details'), 'Xem lịch sử và thành tích');
+    click('QUAY LẠI');
+    click('BẢN ĐỒ');
+    check(doc.querySelector('[aria-label="KHO DỮ LIỆU"]'), 'Chọn chiến dịch Kho dữ liệu');
     click('BẮT ĐẦU');
     key('F2');
     key('Escape');
