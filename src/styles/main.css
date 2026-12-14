@@ -323,9 +323,23 @@ body:has(> #game-intro) > #game { display: none; }
 .logo { display: block; margin: 8px auto; image-rendering: pixelated; }
 
 .title-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
   color: #b4bcae;
   font: 14px/1.5 Consolas, monospace;
   text-align: center;
+}
+
+.game-version {
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 5px;
+  color: var(--hud-text, #e8e2c8);
+  border: 1px solid var(--hud-line, #3d4a3f);
+  background: #101a1b;
 }
 
 .title-credit a {

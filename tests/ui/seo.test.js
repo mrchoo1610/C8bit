@@ -16,6 +16,12 @@ function assertPng(path, width, height) {
   assert.equal(data.readUInt32BE(20), height);
 }
 
+test('the title footer identifies the deployed package version', () => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  const footer = html.match(/<footer class="title-credit">([\s\S]*?)<\/footer>/)[1];
+  assert.ok(footer.includes(`<small class="game-version">v${version}</small>`));
+});
+
 test('Vietnamese landing page describes the game before JavaScript runs', () => {
   assert.match(html, /<html lang="vi">/);
   assert.match(html, /<title>C8bit – .+<\/title>/);

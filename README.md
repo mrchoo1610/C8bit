@@ -5,13 +5,13 @@ của một tòa nhà 5 tầng (sảnh + 4 tầng văn phòng) bị khủng bố
 tranh, tiếng ồn thu hút kẻ địch, con tin cần giải cứu và đồng đội AI. Chạy thẳng trên trình duyệt, JavaScript thuần
 (ES modules), không phụ thuộc thư viện nào.
 
-**v0.2.0 · P15** — Bản này sửa thống kê con tin ở tầng cuối, khôi phục vật phẩm khi chơi lại tầng, tách phím debug khỏi ván thường và thu gọn HUD trên màn hình hẹp. Bộ kiểm thử gồm 478 bài Node.js và 12 bước trên trình duyệt.
+**v0.2.1** — Số phiên bản nằm cạnh dòng ghi công ở cuối menu chính. Trên màn hình hẹp, số phiên bản tự xuống dòng. Bộ kiểm thử gồm 479 bài Node.js và 12 bước trên trình duyệt.
 
 Kế hoạch và đặc tả chi tiết: [docs/PLAN.md](docs/PLAN.md) (các file con trong `docs/specs/`).
 
 ## Triển khai thủ công trên Linux bằng Docker Compose
 
-Server cần Git, Docker Engine và Docker Compose có hỗ trợ `--wait`. Game chạy bằng Nginx trong container. Server không cần cài Node.js, npm hoặc Python. GitHub Actions chỉ kiểm tra bản build trong môi trường CI. Server chỉ cập nhật khi bạn chạy lệnh.
+Server cần Git, Docker Engine và Docker Compose có hỗ trợ `--wait`. Caddy trong container chỉ phục vụ tệp tĩnh qua HTTP. Cloudflare Tunnel kết nối tên miền với container. Không cần cài web server, Node.js, npm hoặc Python trên máy Linux. GitHub Actions chỉ kiểm tra bản build. Server chỉ cập nhật khi bạn chạy lệnh.
 
 ### Lần đầu
 
@@ -26,7 +26,7 @@ docker compose ps
 curl -I http://127.0.0.1:8137/
 ```
 
-Khi dịch vụ `web` báo `healthy` và trang chủ trả HTTP 200, trỏ reverse proxy chạy trên cùng máy tới `http://127.0.0.1:8137`. Nếu cổng đã có dịch vụ khác dùng, đặt `C8BIT_PORT=8138` trong tệp `.env` cùng cấp với `compose.yaml`, chạy lại lệnh `up` và dùng cổng mới ở proxy.
+Khi dịch vụ `web` báo `healthy` và trang chủ trả HTTP 200, cấu hình tunnel theo hướng dẫn bên dưới. Nếu cổng 8137 đang được dùng, đặt `C8BIT_PORT=8138` trong tệp `.env` cùng cấp với `compose.yaml`, chạy lại lệnh `up` và dùng cổng mới khi truy cập từ máy chủ.
 
 ### Cập nhật sau mỗi lần push lên main
 
@@ -37,33 +37,35 @@ docker compose up -d --build --wait &&
 docker compose ps
 ```
 
-Git lấy mã nguồn từ GitHub. Compose build image từ thư mục hiện tại rồi thay container khi có thay đổi. Không cần dừng game trước khi build. Để cập nhật cả image nền Nginx, chạy `docker compose build --pull && docker compose up -d --wait`. Xem nhật ký bằng `docker compose logs --tail=100 web`.
+Git lấy mã nguồn từ GitHub. Compose build image từ thư mục hiện tại rồi thay container khi có thay đổi. Không cần dừng game trước khi build. Để cập nhật cả image nền, chạy `docker compose build --pull && docker compose up -d --wait`. Xem nhật ký bằng `docker compose logs --tail=100 web`.
 
-### Kết nối tên miền
+### Kết nối Cloudflare Tunnel
 
-Trỏ DNS của `c8bit.mimehub.top` về server. Nếu Nginx chạy trực tiếp trên máy Linux, thêm khối sau vào server block của tên miền và cấu hình HTTPS tại proxy.
+Trong [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/), chọn tunnel hiện có và thêm hoặc sửa **Published application** của `c8bit.mimehub.top`. Chọn dịch vụ **HTTP**. Người chơi truy cập `https://c8bit.mimehub.top/`. Máy chủ chỉ công bố cổng 8137 trên loopback.
 
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8137;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-}
-```
-
-Nếu proxy chạy trong container riêng, hãy cho hai dịch vụ dùng chung mạng Docker. Ví dụ dưới đây giả định proxy đang dùng mạng `proxy`. Tạo `compose.override.yaml` trên server, thay `proxy` bằng tên mạng thực tế rồi chạy lại `docker compose up -d --build --wait`. Đặt địa chỉ đích của proxy là `http://c8bit-web:80`.
+- Nếu `cloudflared` chạy trực tiếp trên cùng máy Linux hoặc dùng mạng host, đặt đích là `http://127.0.0.1:8137`.
+- Nếu `cloudflared` chạy trong container riêng trên mạng bridge do bạn tạo, đặt đích là `http://c8bit-web:80`. Cho dịch vụ game tham gia mạng của tunnel bằng cách tạo `compose.override.yaml` bên cạnh `compose.yaml` theo mẫu dưới. Thay `cloudflare` tại dòng `name` bằng tên mạng Docker hiện có của tunnel, rồi chạy lại `docker compose up -d --build --wait`. Nếu đã có cấu hình mạng dùng chung với alias `c8bit-web`, có thể giữ nguyên.
 
 ```yaml
 services:
   web:
     networks:
-      proxy:
+      tunnel:
         aliases: [c8bit-web]
 networks:
-  proxy:
+  tunnel:
+    name: cloudflare
     external: true
 ```
+
+### Kiểm tra phiên bản đang phục vụ
+
+```bash
+curl -fsS http://127.0.0.1:8137/ | grep 'class="game-version"'
+curl -fsS https://c8bit.mimehub.top/ | grep 'class="game-version"'
+```
+
+Khi phát hành phiên bản mới, cập nhật `version` trong `package.json` và dòng `game-version` trong `index.html`. `npm test` sẽ báo lỗi nếu hai giá trị lệch nhau.
 
 ## Chạy khi phát triển
 Cần Python 3 (server tĩnh) — ES modules không chạy được qua `file://`.

@@ -1,0 +1,7 @@
+:80 {
+	root * /srv/c8bit
+	encode gzip
+	header Cache-Control "no-cache"
+	header /site.webmanifest Content-Type "application/manifest+json"
+	file_server
+}

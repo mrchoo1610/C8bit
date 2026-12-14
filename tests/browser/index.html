@@ -34,9 +34,11 @@
     const credit = doc.querySelector('.title-credit');
     const link = credit?.querySelector('a');
     check(screen() === 'title' && doc.title.startsWith('C8bit – ') && doc.querySelector('h1 .logo[aria-label="C8bit"]') &&
-      credit?.textContent === 'Powered by ChungChoo - MimeHub' && link?.href === 'https://mimehub.top/' &&
+      credit?.querySelector('span')?.textContent === 'Powered by ChungChoo - MimeHub' &&
+      /^v\d+\.\d+\.\d+$/.test(credit.querySelector('.game-version')?.textContent) &&
+      link?.href === 'https://mimehub.top/' &&
       link.target === '_blank' && doc.querySelector('#debug').hidden === !debug,
-      debug ? 'Tên và liên kết MimeHub trong chế độ debug' : 'Tên và liên kết MimeHub trong chế độ thường');
+      debug ? 'Tên, phiên bản và liên kết MimeHub trong chế độ debug' : 'Tên, phiên bản và liên kết MimeHub trong chế độ thường');
     click('BẮT ĐẦU');
     key('F2');
     key('Escape');
@@ -54,7 +56,8 @@
     check(pausedAt(floor) && doc.querySelector('#debug').hidden, 'Không nhảy tầng khi debug tắt');
     click('VỀ MENU');
     check(screen() === 'title' && doc.querySelector('h1')?.textContent === 'C8bit' &&
-      doc.querySelector('.title-credit a') === link, 'Trở về màn hình chính với đúng logo và liên kết');
+      doc.querySelector('.title-credit a') === link && doc.querySelector('.title-credit .game-version'),
+      'Trở về màn hình chính với đúng logo, phiên bản và liên kết');
   }
   window.addEventListener('load', () => {
     try {
