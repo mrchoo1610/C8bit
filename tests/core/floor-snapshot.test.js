@@ -47,3 +47,24 @@ test('the snapshot is independent of later changes', () => {
   assert.equal(g.floorIndex, 0);
   assert.equal(g.player.hp, snap.player.hp);
 });
+
+test('repeated restarts restore the actual entry stock, including zero and floor rewards', () => {
+  const g = createGame(1);
+  function checkRestarts(stock) {
+    assert.equal(g.frags, stock);
+    const snap = captureFloorEntry(g);
+    for (let i = 1; i <= 2; i++) {
+      g.frags = stock ? 0 : 1;
+      g.stats.timeSec += 5;
+      const elapsed = g.stats.timeSec;
+      restoreFloorEntry(g, snap);
+      assert.equal(g.frags, stock);
+      assert.equal(g.stats.timeSec, elapsed);
+    }
+  }
+  checkRestarts(1);
+  advanceFloor(g);
+  checkRestarts(2);
+  g.frags = 0;
+  checkRestarts(0);
+});

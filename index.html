@@ -2,13 +2,73 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d10" />
-  <title>CQB: Floor by Floor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>C8bit – Game chiến thuật pixel giải cứu con tin trên trình duyệt</title>
+  <meta name="description" content="Chơi C8bit miễn phí trên máy tính và điện thoại. Chỉ huy đội SWAT 3 người, khám phá tòa nhà 5 tầng và giải cứu con tin trên bản đồ thay đổi sau mỗi ván." />
+  <meta name="author" content="ChungChoo" />
+  <meta name="application-name" content="C8bit" />
+  <meta name="theme-color" content="#0b1018" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://c8bit.mimehub.top/" />
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" type="image/png" sizes="96x96" href="icons/c8bit-96.png" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/c8bit-180.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="C8bit" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:url" content="https://c8bit.mimehub.top/" />
+  <meta property="og:title" content="C8bit – Game chiến thuật pixel giải cứu con tin" />
+  <meta property="og:description" content="Chỉ huy đội SWAT 3 người, vượt qua 5 tầng và giải cứu con tin. Chơi ngay trên máy tính hoặc điện thoại, không cần cài đặt." />
+  <meta property="og:image" content="https://c8bit.mimehub.top/images/c8bit-share.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Logo C8bit và chỉ huy đội SWAT trước tòa nhà sáng đèn trong thành phố về đêm" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="C8bit – Game chiến thuật pixel giải cứu con tin" />
+  <meta name="twitter:description" content="Chỉ huy đội SWAT 3 người, vượt qua 5 tầng và giải cứu con tin. Chơi ngay trên trình duyệt." />
+  <meta name="twitter:image" content="https://c8bit.mimehub.top/images/c8bit-share.png" />
+  <meta name="twitter:image:alt" content="Logo C8bit và chỉ huy đội SWAT trước tòa nhà sáng đèn trong thành phố về đêm" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "C8bit",
+    "url": "https://c8bit.mimehub.top/",
+    "inLanguage": "vi",
+    "mainEntity": { "@id": "https://c8bit.mimehub.top/#game" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "@id": "https://c8bit.mimehub.top/#game",
+    "name": "C8bit",
+    "url": "https://c8bit.mimehub.top/",
+    "image": "https://c8bit.mimehub.top/images/c8bit-share.png",
+    "description": "Game chiến thuật pixel góc nhìn từ trên xuống. Chỉ huy đội SWAT 3 người giải cứu con tin trong tòa nhà 5 tầng.",
+    "inLanguage": "vi",
+    "author": { "@type": "Person", "name": "ChungChoo" },
+    "genre": "Chiến thuật",
+    "applicationCategory": "GameApplication",
+    "gamePlatform": "Web browser",
+    "playMode": "https://schema.org/SinglePlayer",
+    "isAccessibleForFree": true
+  }
+  </script>
   <link rel="stylesheet" href="src/styles/main.css" />
 </head>
 <body>
-  <canvas id="game"></canvas>
+  <header id="game-intro">
+    <h1>C8bit</h1>
+    <p>Chỉ huy đội SWAT 3 người giải cứu con tin trong tòa nhà 5 tầng. Mỗi ván có một bản đồ mới.</p>
+  </header>
+  <noscript><p>Hãy bật JavaScript để chơi C8bit bằng bàn phím và chuột hoặc màn hình cảm ứng.</p></noscript>
+  <footer class="title-credit">Powered by ChungChoo - <a href="https://mimehub.top/" target="_blank" rel="noopener noreferrer">MimeHub</a></footer>
+  <canvas id="game" aria-label="C8bit – Game chiến thuật giải cứu con tin"></canvas>
   <div id="hud">
     <canvas id="hud-canvas"></canvas>
     <div id="fps" class="hud-debug" hidden>0 FPS</div>

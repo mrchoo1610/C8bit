@@ -162,12 +162,29 @@ export function drawTeam(g, r, mates, portrait) {
   });
 }
 
+/** Keep the newest complete messages in the available rows, wrapping at word boundaries. */
+export function messageRows(messages, width, limit = 3) {
+  const rows = [];
+  for (const message of messages) {
+    const lines = [''];
+    for (const word of message.text.split(' ')) {
+      const line = lines.at(-1);
+      const next = line ? line + ' ' + word : word;
+      if (line && measureText(next) > width) lines.push(word);
+      else lines[lines.length - 1] = next;
+    }
+    if (rows.length + lines.length > limit) break;
+    for (const text of lines) rows.push({ ...message, text });
+  }
+  return rows;
+}
+
 /** Top-right messages (newest first); each = { text, alpha, tone }. Right-aligned, outlined, no plate. */
 export function drawMessages(g, r, lines) {
-  lines.slice(0, 3).forEach((m, i) => {
+  messageRows(lines, r.w - 2).forEach((m, i) => {
     g.save();
     g.globalAlpha = m.alpha;
-    drawText(g, m.text, r.x + r.w, r.y + 4 + i * 12, { align: 'right', color: TONE[m.tone] ?? THEME.hudText, outline: true });
+    drawText(g, m.text, r.x + r.w - 1, r.y + 4 + i * 12, { align: 'right', color: TONE[m.tone] ?? THEME.hudText, outline: true });
     g.restore();
   });
 }

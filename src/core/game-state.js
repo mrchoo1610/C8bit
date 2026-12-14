@@ -44,6 +44,7 @@ export function createGame(seed) {
   const building = generateBuilding(seed);
   const state = {
     seed,
+    debugUsed: false,
     building,
     floorIndex: 0,
     floorsTotal: FLOORS,
@@ -88,7 +89,8 @@ export function createGame(seed) {
 
 /** Debug: jump to floor i (0-based), player placed at that floor's start. */
 export function setFloor(state, i) {
-  if (i < 0 || i >= state.building.floors.length) return;
+  if (!Number.isInteger(i) || i < 0 || i >= state.building.floors.length) return;
+  state.debugUsed = true; // run-wide, survives floor restarts
   state.transition = null;
   if (state.phase === 'transition') state.phase = 'playing';
   loadFloor(state, i);

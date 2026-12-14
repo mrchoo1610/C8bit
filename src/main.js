@@ -4,7 +4,7 @@ import { FIXED_DT, FLOORS, MAX_STEPS_PER_FRAME } from './core/constants.js';
 import { statsOf } from './core/weapons.js';
 import { createGame, fadeAlpha, setFloor, update } from './core/game-state.js';
 import { worldToTile } from './core/grid.js';
-import { createInput } from './ui/input.js';
+import { createInput, debugAction } from './ui/input.js';
 import { createHud } from './ui/hud.js';
 import { createMinimap } from './ui/minimap.js';
 import { createAudio } from './services/audio.js';
@@ -38,7 +38,9 @@ const minimap = createMinimap(document.createElement('canvas')); // offscreen; t
 const hud = createHud(document.getElementById('hud-canvas'), minimap);
 const feedback = createFeedback(); // combat feedback state (P13b); P13c wires setShakeEnabled(feedback, on) to the settings screen
 let hudLayout = null;
-let debugOn = false;
+const debugEnabled = new URLSearchParams(location.search).get('debug') === '1';
+let debugOn = debugEnabled;
+debugEl.hidden = !debugOn;
 
 const view = { w: 0, h: 0 };
 let hudBounds = { safe: null, reserve: null }; // CSS px: area between the HUD plates + touch-button box (intel arrows)
@@ -56,6 +58,8 @@ let floorEntry = null; // team snapshot taken when the current floor was entered
 let floorTimes = createFloorTimes();
 
 const screens = createScreens({
+  intro: document.getElementById('game-intro'),
+  credit: document.querySelector('.title-credit'),
   settings,
   onStart: startGame,
   onResume: resumeGame,
@@ -169,7 +173,11 @@ function newGame() {
 
 function jumpToFloor(i) {
   setFloor(game, i);
+  floorTimes = createFloorTimes(i, game.stats.timeSec);
   floorEntry = captureFloorEntry(game);
+  resetFeedback(feedback);
+  renderer.resetFloorFx();
+  introFloor = -1;
   renderer.updateCamera(camera, view, game, inputCtl.input, 0, true);
 }
 
@@ -236,17 +244,19 @@ window.addEventListener('resize', resize);
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const k = e.key.toLowerCase();
-  if (k === '`') toggleDebug();
+  if (k === '`' && debugEnabled) toggleDebug();
   else if (k === 'escape' || k === 'p') togglePause();
-  else if (k === 'n' && debugOn) startGame();
   else if (k === 'm') {
     const off = audio.toggleMute();
     settings.set('muted', off);
     game.messages.push({ text: `ÂM THANH: ${off ? 'TẮT' : 'BẬT'}`, ttl: 2 });
   }
-  else if (/^f[1-9]$/.test(k) && Number(k[1]) <= FLOORS && ui === 'playing') {
+  else {
+    const action = debugAction(k, debugOn, ui, game);
+    if (action === null) return;
     e.preventDefault();
-    jumpToFloor(Number(k[1]) - 1);
+    if (action === 'new') startGame();
+    else jumpToFloor(action);
   }
 });
 

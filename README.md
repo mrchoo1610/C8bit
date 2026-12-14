@@ -1,11 +1,11 @@
-# CQB: Floor by Floor
+# C8bit
 
 Game bắn súng chiến thuật góc nhìn từ trên xuống (pixel art 3/4). Bạn là chỉ huy đội SWAT 3 người, dọn sạch từng tầng
 của một tòa nhà 5 tầng (sảnh + 4 tầng văn phòng) bị khủng bố chiếm giữ. Tác chiến trong không gian kín, có sương mù chiến
 tranh, tiếng ồn thu hút kẻ địch, con tin cần giải cứu và đồng đội AI. Chạy thẳng trên trình duyệt, JavaScript thuần
 (ES modules), không phụ thuộc thư viện nào.
 
-**Trạng thái:** P0–P13 hoàn thành (lõi game, HUD chiến thuật, nhân vật/đạo cụ chibi, phản hồi chiến đấu, menu/cài đặt, hoạt ảnh + ánh sáng P13d); 345 test đều đạt.
+**v0.2.0 · P15** — Bản này sửa thống kê con tin ở tầng cuối, khôi phục vật phẩm khi chơi lại tầng, tách phím debug khỏi ván thường và thu gọn HUD trên màn hình hẹp. Bộ kiểm thử gồm 478 bài Node.js và 12 bước trên trình duyệt.
 
 Kế hoạch và đặc tả chi tiết: [docs/PLAN.md](docs/PLAN.md) (các file con trong `docs/specs/`).
 
@@ -18,11 +18,21 @@ Mở http://localhost:8137. Cổng khác: `python scripts/serve.py 9000`.
 `scripts/serve.py` tắt cache để trình duyệt không giữ module cũ sau khi sửa code.
 Mặc định chỉ nghe trên `127.0.0.1`. Muốn thử bằng điện thoại cùng mạng LAN: `python scripts/serve.py 8137 0.0.0.0` (khi đó máy khác trong mạng xem được thư mục dự án).
 
+## Phát hành web
+
+URL chính thức là `https://c8bit.mimehub.top/`. Đưa các thư mục `src/`, `icons/`, `images/` và các tệp `index.html`, `favicon.ico`, `favicon.svg`, `site.webmanifest`, `robots.txt`, `sitemap.xml` vào thư mục gốc của website. Giữ nguyên cấu trúc thư mục và bật HTTPS.
+
+Sau khi triển khai, kiểm tra trang chủ, `/favicon.ico`, `/favicon.svg`, `/images/c8bit-share.png` và `/sitemap.xml` trên tên miền thật. Có thể gửi sitemap qua Google Search Console sau khi xác minh quyền sở hữu tên miền. Nếu chuyển tên miền, cập nhật các URL trong `index.html`, `robots.txt`, `sitemap.xml` và `tests/ui/seo.test.js` cùng lúc.
+
 ## Test
 Cần Node >= 20 (không cần cài gói nào).
 ```
 npm test
+npm run simulate          # Kiểm tra 500 tòa nhà từ seed 1, gồm cả kết quả tầng cuối
+npm run balance -- 5      # Chạy bot 5 ván từ seed 1000, mỗi ván tăng seed thêm 37
 ```
+
+Sau khi chạy `npm run serve`, mở [kiểm thử trình duyệt](http://localhost:8137/tests/browser/) để kiểm tra tự động menu, chơi lại tầng và phím debug. Xem [hướng dẫn kiểm thử](docs/specs/08-testing.md) để chạy lại một seed và đọc kết quả.
 
 ## Điều khiển
 
@@ -37,7 +47,8 @@ npm test
 - `F` — lệnh đội: đổi giữa BÁM THEO và GIỮ VỊ TRÍ
 - `M` — bật/tắt âm thanh; `Esc` / `P` — tạm dừng (menu: TIẾP TỤC / CHƠI LẠI TẦNG / CÀI ĐẶT / VỀ MENU)
 - Trong menu: `W`/`S`/mũi tên chọn (rê chuột cũng chọn), `A`/`D`/mũi tên trái-phải chỉnh thanh trượt/lựa chọn, `Enter`/`Space` xác nhận, `Esc` quay lại
-- Debug: `` ` `` bật chữ debug; `N` ván mới (khi debug); `F1`–`F5` nhảy tầng
+- Để thử nghiệm, mở [chế độ debug](http://localhost:8137/?debug=1). Phím `` ` `` bật hoặc tắt bảng debug. Khi bảng đang bật và đang chơi, `N` tạo ván mới, `F1`–`F5` nhảy tầng. Ván đã nhảy tầng không được xếp sao, kể cả sau khi chơi lại tầng.
+- **Chơi lại tầng** khôi phục trạng thái đội, vật phẩm và thống kê lúc vào tầng, bao gồm phần thưởng vừa nhận. Thời gian đã chơi vẫn được tính.
 
 ### Cảm ứng (điện thoại)
 Hiện khi `(pointer: coarse)` hoặc khi chạm lần đầu.
@@ -51,14 +62,20 @@ Lưu trong `localStorage` khóa `c8bit.settings` (tự chuyển từ `c8bit.volu
 (đỏ/xanh lá → cam/xanh dương), điều khiển cảm ứng (Tự động / Bật / Tắt), rung khi chạm.
 
 ### Kết quả
-Thắng/thua hiện tổng thời gian, thời gian từng tầng, hạ gục, độ chính xác, con tin cứu/mất, đồng đội còn sống. Xếp hạng 1–3 sao khi thắng:
-sao 1 = hoàn thành; sao 2 = chính xác ≥ 40% hoặc cứu hết con tin (không mất ai); sao 3 = không mất đồng đội và dưới 150 s × số tầng.
+Màn hình kết quả hiển thị tổng thời gian, thời gian từng tầng, số lần hạ gục, độ chính xác, con tin cứu/mất và đồng đội còn sống. Con tin bỏ lại ở bất kỳ tầng nào, kể cả tầng cuối, đều tính là mất.
+
+Ván thắng thông thường nhận từ 1 đến 3 sao. Mỗi điều kiện sau cộng một sao.
+
+- Hoàn thành nhiệm vụ.
+- Đạt độ chính xác từ 40% hoặc cứu toàn bộ con tin (ít nhất một người).
+- Giữ đủ đồng đội và hoàn thành trong tối đa 150 giây × số tầng.
 
 ## Giao diện (HUD chiến thuật)
 Sân chơi chiếm toàn màn hình; HUD là các tấm mờ ở góc: trái trên = tầng + mục tiêu (`ĐỊCH n · CON TIN a/b`, `AN TOÀN` khi sạch),
 trái dưới = máu (thanh chia ô), súng, băng đạn từng viên, đạn dự trữ, flashbang (trắng) và frag (đỏ); giữa dưới = minimap khung viền + la bàn N + dãy tầng 1–5;
 phải dưới = thẻ đồng đội (chân dung, máu, BÁM/GIỮ); phải trên = thông báo. Vòng nạp đạn quanh tâm ngắm.
 Chữ dùng font bitmap 5×7 tự vẽ (có dấu tiếng Việt) trong `src/ui/pixel/font.js`; màu/khoảng cách trong `src/ui/theme.js`.
+Ở chế độ dọc trên điện thoại, minimap chuyển từ 144 × 108 xuống 96 × 72 px khi bề rộng khả dụng dưới 368 px. Thông báo dài được ngắt dòng để tránh che mục tiêu.
 
 ## Cách thắng
 1. Dọn sạch khủng bố của tầng (HUD hiện `AN TOÀN`, cầu thang lên phát sáng trên minimap).
@@ -92,6 +109,9 @@ src/services/         # âm thanh WebAudio tổng hợp, settings.js (cài đặ
 src/styles/           # CSS
 tests/                # test mirror src/ (core, ui, services) — node:test
 scripts/serve.py      # server tĩnh no-cache cho npm run serve
+scripts/simulate.js   # kiểm tra đường đi, chuyển tầng, con tin và tính sao theo seed
+scripts/balance.js    # mô phỏng ván chơi bằng bot
+tests/browser/        # kiểm tra luồng menu và phím debug trên trình duyệt
 docs/PLAN.md          # kế hoạch + Definition of done
 docs/specs/           # đặc tả từng phần (+ "Implementation notes")
 ```

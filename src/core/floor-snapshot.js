@@ -3,11 +3,12 @@
 import { loadFloor } from './spawn.js';
 import { livingMates } from './ai-team.js';
 
-/** Copy of everything the floor can change that must survive a restart (player, mates, roster, flashbangs, stats). */
+/** Capture the team, consumables and stats at entry, after any floor rewards. */
 export function captureFloorEntry(state) {
   return {
     floorIndex: state.floorIndex,
     flashbangs: state.flashbangs,
+    frags: state.frags,
     teamMode: state.teamMode,
     stats: { ...state.stats },
     roster: state.roster.map((r) => ({ ...r })),
@@ -25,6 +26,7 @@ export function restoreFloorEntry(state, snap) {
   state.transition = null;
   state.phase = 'playing';
   state.flashbangs = snap.flashbangs;
+  state.frags = snap.frags;
   state.teamMode = snap.teamMode;
   state.stats = { ...snap.stats, timeSec };
   state.roster = snap.roster.map((r) => ({ ...r }));

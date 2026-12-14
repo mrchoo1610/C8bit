@@ -22,9 +22,10 @@ export const TOUCH_CSS = Object.freeze({ edge: 6, pause: 52, gap: 8, buttonsW: 1
 const rect = (x, y, w, h) => ({ x, y, w, h });
 export const rectsOverlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** Integer minimap px per tile: 2 on desktop and landscape phones, 3 on portrait phones. */
-export function minimapTile(u, portrait) {
-  return u === 1 && portrait ? 3 : 2;
+/** Use the larger portrait map only when the centred plate clears both side panels. */
+export function minimapTile(u, portrait, width = Infinity) {
+  const side = Math.max(PLATE.player.w, PLATE.team.w) + MARGIN * 2;
+  return u === 1 && portrait && width >= 2 * side + snap(MAP_W * 3 + 8) ? 3 : 2;
 }
 
 const stackSize = (n) => n * FLOOR_BOX + (n - 1) * FLOOR_GAP;
@@ -41,7 +42,8 @@ function touchRects(u, x1, y0) {
 function bottomRow(inner, mm, portrait, floors) {
   const below = portrait; // portrait: floor stack goes inside the minimap plate, under the map
   const cw = mm.w + (below ? 0 : MARGIN + 20);
-  const cx = Math.floor((inner.x0 + (inner.x1 - inner.x0 - cw) / 2) / GRID) * GRID;
+  const centered = Math.floor((inner.x0 + (inner.x1 - inner.x0 - cw) / 2) / GRID) * GRID;
+  const cx = Math.max(centered, snap(inner.x0 + MARGIN + PLATE.player.w));
   const yb = inner.y1 - MARGIN;
   const minimap = rect(cx, yb - mm.h, mm.w, mm.h);
   const player = rect(inner.x0 + MARGIN, yb - PLATE.player.h, PLATE.player.w, PLATE.player.h);
@@ -66,7 +68,7 @@ export function computeHudLayout({ w, h, touch = false, safe = {}, floors = FLOO
   const s = { t: Math.ceil((safe.t ?? 0) / u), r: Math.ceil((safe.r ?? 0) / u), b: Math.ceil((safe.b ?? 0) / u), l: Math.ceil((safe.l ?? 0) / u) };
   const inner = { x0: s.l, y0: s.t, x1: vw - s.r, y1: vh - s.b };
   const portrait = h > w;
-  const tile = minimapTile(u, portrait);
+  const tile = minimapTile(u, portrait, inner.x1 - inner.x0);
   const mapW = MAP_W * tile;
   const mapH = MAP_H * tile;
   const below = u === 1 && portrait;

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Kiểm tra C8bit trên trình duyệt</title>
+<style>
+  body { background: #101618; color: #e8e2c8; font: 16px system-ui; margin: 1rem; }
+  iframe { border: 1px solid #3d4a3f; }
+  [data-status="pass"] { color: #8fdc83; }
+  [data-status="fail"] { color: #ff8176; }
+</style>
+<h1>Kiểm tra C8bit</h1>
+<p id="status">Đang kiểm tra…</p>
+<ol></ol>
+<iframe title="C8bit" width="320" height="568" src="../../"></iframe>
+<iframe title="C8bit debug" width="344" height="812" src="../../?debug=1"></iframe>
+<script type="module">
+  const status = document.querySelector('#status');
+  function check(ok, label) {
+    if (!ok) throw new Error(label);
+    const row = document.createElement('li');
+    row.textContent = label;
+    document.querySelector('ol').append(row);
+  }
+  function play(frame, debug) {
+    const win = frame.contentWindow;
+    const doc = win.document;
+    const key = (key) => {
+      for (const type of ['keydown', 'keyup']) win.dispatchEvent(new win.KeyboardEvent(type, { key, cancelable: true }));
+    };
+    const click = (label) => doc.querySelector(`button [aria-label="${label}"]`).closest('button').click();
+    const screen = () => doc.querySelector('#screens.open')?.dataset.screen;
+    const pausedAt = (floor) => screen() === 'pause' && doc.querySelector(`[aria-label^="TẦNG ${floor}/5"]`);
+    const credit = doc.querySelector('.title-credit');
+    const link = credit?.querySelector('a');
+    check(screen() === 'title' && doc.title.startsWith('C8bit – ') && doc.querySelector('h1 .logo[aria-label="C8bit"]') &&
+      credit?.textContent === 'Powered by ChungChoo - MimeHub' && link?.href === 'https://mimehub.top/' &&
+      link.target === '_blank' && doc.querySelector('#debug').hidden === !debug,
+      debug ? 'Tên và liên kết MimeHub trong chế độ debug' : 'Tên và liên kết MimeHub trong chế độ thường');
+    click('BẮT ĐẦU');
+    key('F2');
+    key('Escape');
+    const floor = debug ? 2 : 1;
+    check(pausedAt(floor), debug ? 'F2 chuyển đến tầng 2' : 'F2 giữ nguyên tầng 1');
+    key('F3');
+    click('CHƠI LẠI TẦNG');
+    check(!screen(), 'Đóng menu khi chơi lại tầng');
+    key('Escape');
+    check(pausedAt(floor), 'Chơi lại đúng tầng, bỏ qua F3 khi tạm dừng');
+    click('TIẾP TỤC');
+    key('`');
+    key('F4');
+    key('Escape');
+    check(pausedAt(floor) && doc.querySelector('#debug').hidden, 'Không nhảy tầng khi debug tắt');
+    click('VỀ MENU');
+    check(screen() === 'title' && doc.querySelector('h1')?.textContent === 'C8bit' &&
+      doc.querySelector('.title-credit a') === link, 'Trở về màn hình chính với đúng logo và liên kết');
+  }
+  window.addEventListener('load', () => {
+    try {
+      const [normal, debug] = document.querySelectorAll('iframe');
+      play(normal, false);
+      play(debug, true);
+      status.textContent = 'Đạt tất cả kiểm tra';
+      status.dataset.status = 'pass';
+    } catch (error) {
+      status.textContent = String(error);
+      status.dataset.status = 'fail';
+      throw error;
+    }
+  });
+</script>
+</html>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>C8bit</title>
+  <path fill="#0b1018" d="M2 0h12v16h-12ZM1 1h14v14h-14ZM0 2h16v12h-16Z"/>
+  <path fill="#f2b33d" d="M2 3h5v2h-5ZM1 4h2v8h-2ZM2 11h5v2h-5Z"/>
+  <path fill="#fff3d1" d="M9 3h5v2h-5ZM8 4h2v3h-2ZM13 4h2v3h-2ZM9 7h5v2h-5ZM8 9h2v3h-2ZM13 9h2v3h-2ZM9 11h5v2h-5Z"/>
+</svg>

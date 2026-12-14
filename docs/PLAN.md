@@ -1,7 +1,7 @@
-# PLAN — "CQB: Floor by Floor"
+# PLAN — C8bit
 
-Pixel-art tactical shooter, 3/4 top-down view. A SWAT team (player + 2 AI teammates) clears a 5-floor office building floor by floor:
-floor 1 = lobby, floors 2–5 = offices. Terrorists hold every floor. Close quarters, dense fog, limited vision.
+Pixel-art tactical shooter, 3/4 top-down view. A SWAT team (player + 2 AI teammates) clears a five-storey office building.
+The first floor contains the lobby and floors 2–5 contain offices. Terrorists hold every floor. Close quarters, dense fog, limited vision.
 Minimap at the bottom. Original game: original name, original art (simple vector shapes), no assets from other games.
 
 This file is the root plan. Details live in [`docs/specs/`](specs/):
@@ -21,7 +21,7 @@ This file is the root plan. Details live in [`docs/specs/`](specs/):
 
 ## 1. Tech stack
 - Vanilla JavaScript (ES modules), HTML5 Canvas 2D, CSS. **No build step, no runtime deps.**
-- Tests: Node built-in test runner, `npm test` → `node --test "tests/**/*.test.js"`, Node >= 20. Only core (pure) modules are tested.
+- Node 20+ runs core, UI and service tests via `npm test` (`node --test`). See [testing](specs/08-testing.md) for browser checks and seeded simulations.
 - Dev server: `npm run serve` → `python -m http.server 8137` (ES modules do not load from `file://`).
 - Audio: WebAudio synthesized sounds (no audio files).
 
@@ -103,8 +103,9 @@ Implement ONE phase at a time; do not start the next phase before the current on
 | P14 ✅ | **Frag grenades (both sides) + explosion effect** | [03](specs/03-combat.md#frag-grenades-p14) | core/frag.js, tuning.js, ai-enemy.js, ai-team.js, ui/frag-blast.js, renderer, hud, touch, audio | H to throw, falloff damage blocked by walls/cover, enemy throws vs camping, mates flee, fireball + smoke column; balance within 5 pts. Test: frag |
 | P14b ✅ | **Fire extinguishers + sight-blocking powder cloud; wood-hit burst** (after P14) | [03](specs/03-combat.md#fire-extinguishers--powder-cloud-p14b) | core/extinguishers.js, los.js, visibility.js, ui/extinguisher.js, ui/wood-hit.js, renderer, minimap, audio | Shoot extinguisher → powder cloud r=3 blocks sight ~13 s (not bullets); wood props splinter on hit. Test: extinguishers |
 | P14c ✅ | **Pantry + exploding gas cylinders** (after P14b) | [03](specs/03-combat.md#kitchen-gas-cylinders-p14c) | core/gas.js, office-gen/lease-zones (pantry), tuning.js, ai, ui/gas-blast.js, props, renderer, audio | Shoot cylinder → 1 s leak + jet flame → explosion r=4 + chain + 6 s fire patch; big fireball + smoke column. Test: gas |
+| P15 ✅ | **Stability and regression checks · v0.2.0** | [06](specs/06-game-flow.md), [08](specs/08-testing.md) | floor flow, snapshots, HUD, debug, tests, scripts, CI | Final hostages counted, restarts restore stock, jumps opt-in and unranked, 320–375 px HUD checked. |
 
-Playable milestones: after **P4** = sandbox shooting; after **P7** = first real fight; after **P9** = full game loop; **P12** = release; **P13** = UI upgrade on the stable core.
+Playable milestones include **P4** (sandbox), **P7** (first encounter), **P9** (full game loop), **P12** (release), **P13** (UI upgrade), **P14c** (interactive environments) and **P15** (stability).
 
 ## 4. Definition of done
 - `npm test` passes (all tests in [08 — Testing](specs/08-testing.md)).

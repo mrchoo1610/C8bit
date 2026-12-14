@@ -311,7 +311,31 @@ body {
   padding: 16px;
 }
 
-.logo { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#game-intro, noscript p {
+  max-width: 36rem;
+  margin: 0 auto;
+  text-align: center;
+}
+body > #game-intro { padding: 10vh 16px 16px; }
+body:has(> #game-intro) > #game { display: none; }
+#game-intro h1 { margin: 0; color: var(--amber, #f2b33d); }
+#game-intro p { margin: 12px 0 0; color: #c4ccbf; font: 15px/1.4 'Segoe UI', system-ui, sans-serif; }
+.logo { display: block; margin: 8px auto; image-rendering: pixelated; }
+
+.title-credit {
+  color: #b4bcae;
+  font: 14px/1.5 Consolas, monospace;
+  text-align: center;
+}
+
+.title-credit a {
+  color: var(--amber, #f2b33d);
+  padding-block: 6px;
+  text-underline-offset: 3px;
+}
+
+.title-credit a:hover,
+.title-credit a:focus-visible { color: var(--hud-text); }
 
 .hintbar {
   position: absolute;
@@ -462,7 +486,9 @@ body {
   .plate.art { padding: 6px; }
   .dialog { padding: 8px 12px; gap: 8px; }
   .mi { min-height: 44px; padding: 4px 10px; }
-  .title-side { gap: 8px; padding: 10px; }
+  .title-side { gap: 6px; padding: 8px; }
+  .logo { margin: 2px auto; }
+  #game-intro p { font-size: 14px; margin-top: 6px; }
   .floor-intro { top: 12%; }
   .touch-buttons { top: calc(58px + env(safe-area-inset-top, 0px)); }
   .hintbar { display: none; }

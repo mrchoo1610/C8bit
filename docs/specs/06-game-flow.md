@@ -16,11 +16,10 @@ Fixed-step update 1/60s with accumulator (max 5 steps/frame), render each rAF. P
 - Transition: 0.6 s total (`FADE_TIME`), floor swap at the 0.3 s black midpoint, `state.transition = {t, swapped}`, `fadeAlpha(state)` drives the UI overlay (canvas black rect in `main.js`). `update` ignores input during it; `stats.timeSec` ticks only while `playing`. The `nextFloor` event fires at the swap (not on the E press).
 - Stairs use: E within 1 tile (Chebyshev) of `floor.exit`, or standing on the tile 0.5 s. E near the stairs does not toggle a door. "CÒN N MỤC TIÊU" repeats at most every 1.5 s.
 - Rewards apply to every weapon of the player (carbine + pistol) and to each living mate's weapon; hp/weapon objects of living mates are carried over; new mates spawn on free floor tiles around the arrival stair.
-- `state.flashbangs` starts at 2 (was 3); the HUD now reads `state.flashbangs` (player-level field removed). Flashbang throwing itself is still P10.
-- Hostages: rescue needs a SWAT actor within 20 px and no living enemy visible to the team within 6 tiles of the hostage. `stats.hostagesRescued` increments at rescue time (not at leaving). A rescued hostage later shot by stray fire counts in both `hostagesRescued` and `hostagesLost`. Rescued hostages follow the player with A* at 90 px/s; they are not collision-separated from actors.
-- Victory is immediate on stairs use on the top floor (no fade); victory/gameOver screens come in P11.
-- `setFloor` (F1-F5) is a full reset of the team on that floor and cancels any pending transition.
-- P12: hostages are now soft-separated from every living actor and from each other (they get pushed, never the team). `stats.hostagesRescued` counts a rescued hostage only when the team leaves the floor with it alive (`bankRescued`, also on victory); a rescued hostage that is killed later counts only as lost. The top-floor stairs now run the normal fade transition (`transition.victory`), the phase becomes `victory` at the black midpoint and `fadeAlpha` stays 1 behind the end screen. `scripts/serve.py` (no-store) replaces `python -m http.server` because browsers kept stale ES modules (seen as `inputCtl.reset is not a function` after an update).
+- Hostages start following when a team member is within 20 px and no visible enemy is within six tiles of the hostage. They follow the player with A* at 90 px/s and use soft separation.
+- Every exit calls `leaveHostages` once. Living followers count as saved, living non-followers count as lost and emit `hostageLost`, and deaths already counted are skipped. On the last floor this occurs before the victory event at the black midpoint of the fade. The screen stays black behind the results.
+- Restart restores the entry snapshot, including both consumable counts after rewards. Elapsed time and the run-wide debug flag survive restart.
+- Open `/?debug=1` to enable the debug overlay. While it is visible during normal play, F1–F5 call `setFloor` and N starts a new game. A jump marks the run unranked and restarts per-floor timing at the destination.
 
 ---
 ← Back to [PLAN.md](../PLAN.md)

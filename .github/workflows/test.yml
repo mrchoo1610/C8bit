@@ -1,0 +1,25 @@
+name: Game checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run simulate
+      - run: npm run balance -- 2
+      - name: Browser smoke test
+        run: |
+          python3 scripts/serve.py 8137 > /tmp/c8bit-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8137/ > /dev/null
+          google-chrome --headless --virtual-time-budget=15000 --dump-dom \
+            http://127.0.0.1:8137/tests/browser/ > /tmp/c8bit-smoke.html
+          grep -F 'data-status="pass"' /tmp/c8bit-smoke.html || { cat /tmp/c8bit-smoke.html; exit 1; }

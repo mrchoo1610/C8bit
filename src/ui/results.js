@@ -9,6 +9,7 @@ export const matesLost = (game) => (game.roster ?? []).filter((r) => r.dead).len
 
 /** The three star conditions: [{ ok, text }] (victory = 1, accuracy or hostages = 2, no mate lost within par = 3). */
 export function starCriteria(game, victory) {
+  if (game.debugUsed) return [];
   const s = game.stats;
   const allSaved = s.hostagesLost === 0 && s.hostagesRescued > 0;
   const par = parTime(game.floorsTotal);
@@ -24,8 +25,8 @@ export const starRating = (game, victory) => (victory ? starCriteria(game, victo
 
 // ----- per-floor times (recorded from the core events; the core keeps only the total) -----
 
-export function createFloorTimes() {
-  return { floor: 0, startSec: 0, times: [] };
+export function createFloorTimes(floor = 0, startSec = 0) {
+  return { floor, startSec, times: [] };
 }
 
 /** Feed the step's events (before they are cleared). nextFloor closes the previous floor, victory closes the last. */

@@ -1,6 +1,23 @@
 # Testing
 
-## Tests (`npm test` → `node --test "tests/**/*.test.js"`)
+## P15 regression checks
+
+Run from the project root with Node.js 20 or newer. No npm packages are required.
+
+| Command or page | What it checks |
+|---|---|
+| `npm test` | Node test discovery, including floor snapshots, end-to-end scoring on seed 1, debug eligibility and HUD widths from 320 to 390 px. |
+| `npm run simulate -- 500 1` | 500 consecutive seeds starting at 1. Verifies reachable exits and spawns, actual floor transitions, rescue totals and the rescue star. The first failure exits with an error. Reproduce seed 42 with `npm run simulate -- 1 42`. |
+| `npm run balance -- 120 1000` | 120 input-driven runs with seeds 1000 + 37i. Reports outcomes, timeouts and per-floor completion rates. Defaults to five runs. Reproduce seed 1037 with `npm run balance -- 1 1037`. |
+| [Browser checks](http://localhost:8137/tests/browser/) | Start `npm run serve` first. Two frames exercise the normal and debug entry points, pause, restart, resume and return to title. A passing page shows “Đạt tất cả kiểm tra”. |
+
+The simulation supplies cleared floors and rescues everyone except on the final floor. On seed 1 the expected result is four saved and two lost. The integration tests also verify all six saved. Across seeds 1–500, P15 checked 2,500 floors with 1,492 saved and 479 left behind.
+
+The balance bot runs normal game updates at 60 Hz and has access to the full map. It stops after 120 seconds on a floor and reports that seed separately. Completion percentages use entries to that floor as the denominator. An unvisited floor reports `null`. Compare runs with the same controller and seeds. The P12–P14c scratch bot is unavailable, so its historical numbers use a different baseline.
+
+The GitHub Actions workflow in `.github/workflows/test.yml` runs the Node suite, scenario simulation, two bot runs and the browser checks on pushes and pull requests. Bot results are diagnostics. The workflow does not require a specific win rate.
+
+## Core suite (`npm test` → `node --test`)
 - rng: same seed → same sequence; int range bounds.
 - building + map-gen: see [02 — Building generation, section Tests](02-building-generation.md).
 - grid: out of bounds = wall, tile properties (incl. ELEVATOR), clone independence, coordinate helpers.

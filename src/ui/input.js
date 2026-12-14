@@ -6,6 +6,15 @@ const MOVE_KEYS = {
   d: [1, 0], arrowright: [1, 0],
 };
 
+/** Debug shortcuts are only active during live play. Floor indices are zero-based. */
+export function debugAction(key, enabled, ui, game) {
+  if (!enabled || ui !== 'playing' || game.phase !== 'playing') return null;
+  if (key === 'n') return 'new';
+  if (!/^f[1-9]$/.test(key)) return null;
+  const floor = Number(key[1]) - 1;
+  return floor < game.floorsTotal ? floor : null;
+}
+
 /**
  * camera = { x, y, zoom, ox, oy }: zoom = screen px per world unit, ox/oy = world position of the view's top-left corner.
  * Call `sample()` once per frame (updates aim from the camera), `consumeEdges()` after each update step.

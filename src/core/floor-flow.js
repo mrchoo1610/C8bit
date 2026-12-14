@@ -1,7 +1,7 @@
 // Floor progression: cleared announcement, stairs use, fade transition, rewards, victory. Pure.
 import { worldToTile } from './grid.js';
 import { livingMates } from './ai-team.js';
-import { bankRescued, leaveHostages } from './hostages.js';
+import { leaveHostages } from './hostages.js';
 import { loadFloor } from './spawn.js';
 import { enemiesRemaining } from './state-queries.js';
 import { statsOf } from './weapons.js';
@@ -53,7 +53,7 @@ function useStairs(state) {
 
 /** Top floor: fade to black, then the game is won (the screen stays black behind the end screen). */
 function winGame(state) {
-  bankRescued(state);
+  leaveHostages(state);
   state.phase = 'victory';
   state.events.push({ type: 'victory', x: state.player.x, y: state.player.y });
   state.messages.push({ text: MSG_VICTORY, ttl: Infinity });

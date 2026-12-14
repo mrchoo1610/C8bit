@@ -11,7 +11,7 @@ const FADE_MS = 220;
 const INTRO_MS = 1500;
 
 /**
- * handlers: { settings, onStart, onResume, onRestart, onRestartFloor, onMenu, floorTimes() }.
+ * handlers: { intro, credit, settings, onStart, onResume, onRestart, onRestartFloor, onMenu, floorTimes() }.
  * Returns { current, isOpen, show(name, game, { from }), hide, floorIntro(title, sub), hideIntro, tick(ms) }.
  */
 export function createScreens(handlers) {
@@ -115,6 +115,7 @@ export function createScreens(handlers) {
 
   window.addEventListener('keydown', (e) => {
     if (!cur || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLAnchorElement && e.key === 'Enter') return;
     const key = navKey(e.key);
     if (!key) return;
     const step = menuStep(cur.menu, key);

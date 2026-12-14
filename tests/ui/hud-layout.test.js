@@ -2,8 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeHudLayout, rectsOverlap, rendererBounds } from '../../src/ui/hud-layout.js';
 import { GRID } from '../../src/ui/theme.js';
+import { messageRows } from '../../src/ui/hud-draw.js';
+import { measureText } from '../../src/ui/pixel/font.js';
+import { clearedMessage } from '../../src/core/floor-flow.js';
 
 const SIZES = [
+  { name: '320x568', w: 320, h: 568, touch: true },
+  { name: '344x812', w: 344, h: 812, touch: true },
+  { name: '360x740', w: 360, h: 740, touch: true },
   { name: '1280x800', w: 1280, h: 800, touch: false },
   { name: '375x812', w: 375, h: 812, touch: true },
   { name: '812x375', w: 812, h: 375, touch: true },
@@ -66,6 +72,31 @@ test('plates sit on the 4 px grid', () => {
       assert.equal(r.h % GRID, 0);
     }
     assert.equal(L.minimap.x % GRID, 0);
+  }
+});
+
+test('long notifications wrap inside the narrow phone HUD without splitting an older message', () => {
+  const { messages } = computeHudLayout({ w: 320, h: 568, touch: true });
+  const latest = { text: clearedMessage(2), tone: 'safe', alpha: 0.8 };
+  const rows = messageRows([latest, { text: clearedMessage(1) }], messages.w - 2);
+  assert.ok(rows.length > 1 && rows.length <= 3);
+  assert.equal(rows.map((row) => row.text).join(' '), latest.text);
+  for (const row of rows) {
+    assert.ok(measureText(row.text) + 2 <= messages.w);
+    assert.equal(row.tone, latest.tone);
+    assert.equal(row.alpha, latest.alpha);
+  }
+});
+
+test('compact portrait HUD fits the usable width, including asymmetric safe insets', () => {
+  for (let w = 320; w <= 390; w++) {
+    for (const safe of [{}, { l: 12, r: 4 }]) {
+      const L = computeHudLayout({ w, h: 740, touch: true, safe });
+      assert.ok(L.player.x + L.player.w <= L.minimap.x, `player at ${w}`);
+      assert.ok(L.minimap.x + L.minimap.w <= L.team.x, `team at ${w}`);
+      assert.equal(L.map.w, 48 * L.tile);
+      assert.ok(L.floorsHorizontal);
+    }
   }
 });
 

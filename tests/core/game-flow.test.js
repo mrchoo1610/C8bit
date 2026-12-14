@@ -297,6 +297,24 @@ test('rescued hostages are banked on victory too', () => {
   assert.equal(s.stats.hostagesRescued, 1);
 });
 
+test('victory counts each remaining hostage once, before emitting victory', () => {
+  const s = createGame(1);
+  setFloor(s, s.floorsTotal - 1);
+  s.hostages = ['saved', 'left', 'dead'].map((id) => createHostage({ id, x: 40, y: 40 }));
+  s.hostages[0].rescued = true;
+  s.hostages[2].alive = false;
+  s.stats.hostagesLost = 1; // already counted at death
+  killEnemies(s);
+  standOnExit(s);
+  takeStairs(s);
+  run(s, 60, { interact: true });
+  assert.equal(s.phase, 'victory');
+  assert.equal(s.stats.hostagesRescued, 1);
+  assert.equal(s.stats.hostagesLost, 2);
+  assert.deepEqual(s.events.filter((e) => e.type === 'hostageLost').map((e) => e.id), ['left']);
+  assert.ok(types(s).indexOf('hostageLost') < types(s).indexOf('victory'));
+});
+
 test('hostages are pushed out of the team (soft separation)', () => {
   const s = arena();
   s.hostages[0].x = s.player.x + 2;

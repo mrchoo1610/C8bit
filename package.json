@@ -1,11 +1,13 @@
 {
-  "name": "cqb-floor-by-floor",
-  "version": "0.1.0",
+  "name": "c8bit",
+  "version": "0.2.0",
   "private": true,
-  "description": "Top-down tactical CQB shooter: SWAT clears a building floor by floor in fog.",
+  "description": "C8bit is a pixel-art tactical game set in a five-storey office building.",
   "type": "module",
   "scripts": {
-    "test": "node --test \"tests/**/*.test.js\"",
+    "test": "node --test",
+    "simulate": "node scripts/simulate.js",
+    "balance": "node scripts/balance.js",
     "serve": "python scripts/serve.py"
   },
   "engines": {

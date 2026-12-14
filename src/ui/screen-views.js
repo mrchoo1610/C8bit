@@ -2,6 +2,7 @@
 // { node, items: [{ def, el, ... }], activate(id), adjust(id, dir), back(), refresh?() }; navigation lives in screens.js.
 import { getPortrait, PORTRAIT_H, PORTRAIT_W } from './pixel/sprites.js';
 import { THEME } from './theme.js';
+import { glyphFor, TEXT_CAP } from './pixel/font.js';
 import { el, iconEl, ptext, setPtext, textScales } from './pixel-dom.js';
 import { createSkyline } from './skyline.js';
 import { cycleChoice, SCALE_CHOICES, TOUCH_CHOICES } from '../services/settings.js';
@@ -104,6 +105,25 @@ function itemList(defs, sc, ctx, cls = 'menu') {
 
 // ----- views -----
 
+// Keep the short, case-sensitive game name independent of the descriptive page title.
+function titleLogo(name, scale) {
+  const logo = el('canvas', 'logo');
+  logo.setAttribute('role', 'img');
+  logo.setAttribute('aria-label', name);
+  logo.textContent = name;
+  const glyphs = [...name].map(glyphFor);
+  logo.width = (glyphs.reduce((width, glyph) => width + glyph.w + 1, 0) - 1) * scale;
+  logo.height = TEXT_CAP * scale;
+  const g = logo.getContext('2d');
+  let x = 0;
+  for (const [index, glyph] of glyphs.entries()) {
+    g.fillStyle = index < 2 ? THEME.amber : THEME.hudText;
+    for (const [dx, dy] of glyph.px) g.fillRect((x + dx) * scale, dy * scale, scale, scale);
+    x += glyph.w + 1;
+  }
+  return logo;
+}
+
 function titleView(ctx) {
   const sc = ctx.sc;
   const node = el('div', 'scr title');
@@ -117,15 +137,16 @@ function titleView(ctx) {
   portrait.getContext('2d').drawImage(getPortrait('swat-leader', 0), 0, 0);
   art.append(portrait);
   const side = plate('title-side');
-  const logo = el('div', 'logo');
-  logo.append(ptext('CQB', { scale: sc.title, color: THEME.amber }), ptext('FLOOR BY FLOOR', { scale: sc.head, color: THEME.hudText }));
+  const { intro, credit } = ctx.h;
+  const heading = intro.querySelector('h1');
+  heading.replaceChildren(titleLogo(heading.textContent, sc.title + 2));
   const defs = [
     { id: 'start', kind: 'button', label: 'BẮT ĐẦU', primary: true },
     { id: 'help', kind: 'button', label: 'HƯỚNG DẪN' },
     { id: 'settings', kind: 'button', label: 'CÀI ĐẶT' },
   ];
   const { box, items } = itemList(defs, sc, ctx);
-  side.append(logo, note('GIẢI CỨU TÒA NHÀ — DỌN SẠCH 5 TẦNG, CỨU CON TIN', sc), box);
+  side.append(intro, box, credit);
   main.append(art, side);
   node.append(sky.canvas, main, el('div', 'hintbar').appendChild(ptext('W/S HOẶC MŨI TÊN: CHỌN · ENTER: XÁC NHẬN', { scale: sc.body, color: THEME.muted })).parentNode);
   return {
@@ -262,7 +283,9 @@ function resultsView(ctx, victory) {
   }
   cols.append(left, right);
   node.append(head);
-  if (victory) {
+  if (g.debugUsed) {
+    node.append(note('VÁN DEBUG — KHÔNG XẾP HẠNG', sc, THEME.amber));
+  } else if (victory) {
     node.append(starsRow(starRating(g, true), sc));
     const crit = el('div', 'crit');
     for (const c of starCriteria(g, true)) {

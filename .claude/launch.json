@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "cqb",
+      "name": "C8bit",
       "runtimeExecutable": "python",
       "runtimeArgs": ["scripts/serve.py", "8137"],
       "port": 8137
