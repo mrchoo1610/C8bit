@@ -127,5 +127,8 @@ export function createScreens(handlers) {
   }, true);
 
   window.addEventListener('resize', () => { if (cur) fitSkyline(); });
+  document.addEventListener('fullscreenchange', () => {
+    if (cur?.name === 'title' || cur?.name === 'pause') api.show(cur.name, cur.game);
+  });
   return api;
 }

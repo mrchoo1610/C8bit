@@ -30,10 +30,18 @@ export function minimapTile(u, portrait, width = Infinity) {
 
 const stackSize = (n) => n * FLOOR_BOX + (n - 1) * FLOOR_GAP;
 
-function touchRects(u, x1, y0) {
+function touchRects(u, x1, y0, compact, height) {
   const css = (v) => Math.ceil(v / u);
   const edge = css(TOUCH_CSS.edge);
   const p = css(TOUCH_CSS.pause);
+  if (compact) {
+    // Keep 60 × 48 targets, moving pause beside the grid on short landscape screens.
+    const columns = height < 222 ? 3 : 2;
+    const width = columns * 66 - 6;
+    const buttons = rect(x1 - edge - width, y0 + edge, width, (6 / columns) * 54 - 6);
+    const pause = rect(buttons.x - edge - p, y0 + edge, p, p);
+    return { pause, buttons, columns };
+  }
   const pause = rect(x1 - edge - p, y0 + edge, p, p);
   const buttons = rect(x1 - edge - css(TOUCH_CSS.buttonsW), pause.y + p + css(TOUCH_CSS.gap), css(TOUCH_CSS.buttonsW), css(TOUCH_CSS.buttonsH));
   return { pause, buttons };
@@ -75,17 +83,28 @@ export function computeHudLayout({ w, h, touch = false, safe = {}, floors = FLOO
   const mm = { w: snap(mapW + 8), h: snap(mapH + 8 + (below ? FLOOR_GAP + FLOOR_BOX : 0)), mapW, mapH };
   const row = bottomRow(inner, mm, portrait && u === 1, floors);
   const objective = rect(inner.x0 + MARGIN, inner.y0 + MARGIN, PLATE.objective.w, PLATE.objective.h);
-  const tr = touch ? touchRects(u, inner.x1, inner.y0) : null;
+  const height = inner.y1 - inner.y0;
+  const compact = touch && !portrait && u === 1 && height < 320 && inner.x1 - inner.x0 >= 480;
+  if (compact) {
+    const x = objective.x;
+    const y = objective.y + objective.h + MARGIN;
+    Object.assign(row.minimap, { x, y });
+    Object.assign(row.map, { x: x + 4, y: y + 4 });
+    Object.assign(row.floors, { x: x + mm.w + MARGIN, y });
+    if (row.player.y < y + mm.h + MARGIN) row.player.x = row.floors.x + row.floors.w + MARGIN;
+  }
+  const tr = touch ? touchRects(u, inner.x1, inner.y0, compact, height) : null;
   const msgRight = tr ? tr.pause.x - MARGIN : inner.x1 - MARGIN;
   const msgLeft = Math.max(msgRight - PLATE.messageW, objective.x + objective.w + MARGIN);
   const messages = rect(msgLeft, inner.y0 + MARGIN, Math.max(0, msgRight - msgLeft), PLATE.messageH);
   // kill feed: right-aligned under the messages; on touch it sits left of the touch buttons (they start below the pause button)
-  const feedRight = tr ? tr.buttons.x - MARGIN : msgRight;
+  const feedRight = tr && !compact ? tr.buttons.x - MARGIN : msgRight;
   const feedH = PLATE.feedLines * PLATE.feedPitch;
   const feedW = Math.max(0, Math.min(PLATE.feedW, feedRight - inner.x0 - MARGIN));
   const killFeed = rect(feedRight - feedW, messages.y + messages.h + MARGIN, feedW, feedH);
-  const bandTop = Math.min(row.minimap.y, row.player.y, row.team.y) - MARGIN;
+  const bandTop = compact ? row.player.y - MARGIN : Math.min(row.minimap.y, row.player.y, row.team.y) - MARGIN;
   const safeRect = { x0: inner.x0 + MARGIN, y0: objective.y + objective.h + MARGIN, x1: inner.x1 - MARGIN, y1: bandTop };
+  if (compact) safeRect.x0 = objective.x + objective.w + MARGIN;
   const plates = [objective, row.player, row.minimap, row.team];
   if (!row.floorsHorizontal) plates.push(row.floors);
   return {

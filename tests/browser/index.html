@@ -39,10 +39,12 @@
       link?.href === 'https://mimehub.top/' &&
       link.target === '_blank' && doc.querySelector('#debug').hidden === !debug,
       debug ? 'Tên, phiên bản và liên kết MimeHub trong chế độ debug' : 'Tên, phiên bản và liên kết MimeHub trong chế độ thường');
+    check(doc.querySelector('button [aria-label="TOÀN MÀN HÌNH"]'), 'Toàn màn hình trong menu chính');
     click('BẮT ĐẦU');
     key('F2');
     key('Escape');
     const floor = debug ? 2 : 1;
+    check(doc.querySelector('button [aria-label="TOÀN MÀN HÌNH"]'), 'Toàn màn hình khi tạm dừng');
     check(pausedAt(floor), debug ? 'F2 chuyển đến tầng 2' : 'F2 giữ nguyên tầng 1');
     key('F3');
     click('CHƠI LẠI TẦNG');
@@ -64,6 +66,24 @@
       const [normal, debug] = document.querySelectorAll('iframe');
       play(normal, false);
       play(debug, true);
+      const win = debug.contentWindow;
+      const doc = win.document;
+      debug.width = 932;
+      debug.height = 286;
+      win.dispatchEvent(new win.PointerEvent('pointerdown', { pointerType: 'touch' }));
+      win.dispatchEvent(new win.Event('resize'));
+      const click = (label) => doc.querySelector(`button [aria-label="${label}"]`).closest('button').click();
+      // Exercise the menu without requiring real user activation in headless Chrome.
+      let target;
+      Object.defineProperty(doc, 'fullscreenEnabled', { value: true });
+      doc.documentElement.requestFullscreen = function () { target = this; };
+      click('TOÀN MÀN HÌNH');
+      check(target === doc.documentElement, 'Yêu cầu toàn màn hình cho cả game và các nút');
+      click('BẮT ĐẦU');
+      const buttons = doc.querySelector('.touch-buttons').getBoundingClientRect();
+      const pause = doc.querySelector('.tpause').getBoundingClientRect();
+      check(buttons.width === 126 && buttons.bottom <= 170 && pause.right < buttons.left && pause.width === 52,
+        'Các nút cảm ứng nằm cạnh nút tạm dừng trên màn hình ngang thấp');
       status.textContent = 'Đạt tất cả kiểm tra';
       status.dataset.status = 'pass';
     } catch (error) {

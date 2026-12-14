@@ -144,6 +144,7 @@ function titleView(ctx) {
     { id: 'start', kind: 'button', label: 'BẮT ĐẦU', primary: true },
     { id: 'help', kind: 'button', label: 'HƯỚNG DẪN' },
     { id: 'settings', kind: 'button', label: 'CÀI ĐẶT' },
+    ...fullscreenItems(),
   ];
   const { box, items } = itemList(defs, sc, ctx);
   side.append(intro, box, credit);
@@ -151,7 +152,11 @@ function titleView(ctx) {
   node.append(sky.canvas, main, el('div', 'hintbar').appendChild(ptext('W/S HOẶC MŨI TÊN: CHỌN · ENTER: XÁC NHẬN', { scale: sc.body, color: THEME.muted })).parentNode);
   return {
     node, items, tick: (ms) => sky.tick(ms),
-    activate: (id) => (id === 'start' ? ctx.h.onStart() : ctx.go(id, { from: 'title' })),
+    activate(id) {
+      if (id === 'fullscreen') return toggleFullscreen();
+      if (id === 'start') return ctx.h.onStart();
+      ctx.go(id, { from: 'title' });
+    },
     adjust: () => {},
     back: () => {},
   };
@@ -234,12 +239,28 @@ function settingsView(ctx) {
   return { node, items: all, activate: back, adjust, back, refresh };
 }
 
+function fullscreenItems() {
+  if (!document.fullscreenEnabled && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) return [];
+  return [{ id: 'fullscreen', kind: 'button', label: document.fullscreenElement ? 'THU NHỎ' : 'TOÀN MÀN HÌNH' }];
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) return await document.exitFullscreen();
+    if (document.fullscreenEnabled) return await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  } catch {
+    // Browser policies may block fullscreen even when the API is available.
+  }
+  window.alert('Trình duyệt chưa cho phép bật toàn màn hình. Trên iPhone, chọn Chia sẻ → Thêm vào Màn hình chính. Bật “Mở dưới dạng ứng dụng web” nếu có, rồi mở C8bit từ biểu tượng mới.');
+}
+
 function pauseView(ctx) {
   const sc = ctx.sc;
   const node = el('div', 'scr dialog plate small');
   const defs = [
     { id: 'resume', kind: 'button', label: 'TIẾP TỤC', primary: true },
     { id: 'floor', kind: 'button', label: 'CHƠI LẠI TẦNG' },
+    ...fullscreenItems(),
     { id: 'settings', kind: 'button', label: 'CÀI ĐẶT' },
     { id: 'menu', kind: 'button', label: 'VỀ MENU' },
   ];
@@ -248,7 +269,7 @@ function pauseView(ctx) {
   const info = g ? `TẦNG ${g.floorIndex + 1}/${g.floorsTotal} · ${formatTime(g.stats.timeSec)}` : '';
   node.append(heading('TẠM DỪNG', sc), note(info, sc), box);
   const act = { resume: () => ctx.h.onResume(), floor: () => ctx.h.onRestartFloor(), settings: () => ctx.go('settings', { from: 'pause' }), menu: () => ctx.h.onMenu() };
-  return { node, items, activate: (id) => act[id](), adjust: () => {}, back: () => ctx.h.onResume() };
+  return { node, items, activate: (id) => id === 'fullscreen' ? toggleFullscreen() : act[id](), adjust: () => {}, back: () => ctx.h.onResume() };
 }
 
 function starsRow(n, sc) {

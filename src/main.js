@@ -215,6 +215,7 @@ function readSafeInsets() {
 
 function relayout() {
   layoutTouch = touch.isEnabled();
+  view.touch = layoutTouch;
   const layout = computeHudLayout({ w: window.innerWidth, h: window.innerHeight, touch: layoutTouch, safe: readSafeInsets(), floors: FLOORS });
   minimap.setScale(layout.tile);
   hud.resize(layout);
@@ -222,7 +223,11 @@ function relayout() {
   hudLayout = layout;
   view.padBottom = layout.bandCss;
   const root = document.documentElement.style;
-  root.setProperty('--band-h', `${layout.bandCss}px`);
+  const columns = layout.touch?.columns;
+  root.setProperty('--band-h', `${columns ? window.innerHeight - layout.inner.y1 : layout.bandCss}px`);
+  root.setProperty('--action-columns', String(columns ?? 2));
+  root.setProperty('--action-top', columns ? '6px' : '66px');
+  root.setProperty('--pause-right', columns ? `${layout.touch.buttons.w + 12}px` : '6px');
   root.setProperty('--hud-top', `${(layout.objective.y + layout.objective.h + 4) * layout.u}px`);
 }
 
@@ -236,8 +241,8 @@ function resize() {
   canvas.style.height = `${view.h}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  camera.zoom = pixelScale(view.w) / 2; // screen px per world unit (2 world units = 1 art px)
   relayout();
+  camera.zoom = pixelScale(view.w, view.h, view.touch) / 2;
 }
 window.addEventListener('resize', resize);
 
@@ -288,13 +293,13 @@ function drawFeedback(reticle, scale) {
 }
 
 function render(dt) {
+  if (touch.isEnabled() !== layoutTouch) relayout();
   renderer.updateCamera(camera, view, game, inputCtl.input, dt);
   feedbackTick(feedback, dt, game);
   const reticle = touch.reticle(game, camera);
-  if (touch.isEnabled() !== layoutTouch) relayout(); // first touch: the touch buttons change the HUD layout
   const mouse = reticle || inputCtl.mouse;
   renderer.render(view, game, camera, { mouse, dt, touch: touch.isEnabled(), hud: hudBounds, shake: shakeOffset(feedback) });
-  drawFeedback(mouse, pixelScale(view.w));
+  drawFeedback(mouse, pixelScale(view.w, view.h, view.touch));
   drawFade(fadeAlpha(game));
   hud.update(game, dt, performance.now() / 1000, killFeedLines(feedback));
   screens.tick(performance.now());

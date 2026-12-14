@@ -72,14 +72,16 @@ export function setPixelScaleOverride(n) {
   scaleOverride = n >= 2 && n <= 4 ? Math.round(n) : 0;
 }
 
-export function pixelScale(viewW) {
+export function pixelScale(viewW, viewH = Infinity, touch = false) {
   if (scaleOverride) return scaleOverride;
-  return Math.min(4, Math.max(2, Math.round(viewW / (22 * ART_TILE))));
+  // Aim for nine visible rows on landscape phones, retaining the 2x minimum.
+  const heightLimit = touch && viewW > viewH ? Math.floor(viewH / (9 * ART_TILE)) : 4;
+  return Math.max(2, Math.min(4, heightLimit, Math.round(viewW / (22 * ART_TILE))));
 }
 
 /** Top-left art pixel of the view, snapped to whole art px. */
 export function cameraOrigin(camera, view) {
-  const scale = pixelScale(view.w);
+  const scale = pixelScale(view.w, view.h, view.touch);
   return {
     ax: Math.round(camera.x / WU - view.w / (2 * scale)),
     ay: Math.round(camera.y / WU - view.h / (2 * scale)),
@@ -1430,9 +1432,10 @@ export function createRenderer(ctx) {
     drawFragBlast(g, state, ox, oy); // after the particles: the fireball hides the smoke that starts inside it
     drawGasBlast(g, state, ox, oy);
     fog.drawVignette(g, bw, bh);
-    drawIntelArrows(g, state, ox, oy, pixelScale(view.w), opts);
-    drawFragWarnings(g, state, ox, oy, pixelScale(view.w), opts);
-    drawCrosshair(g, opts.mouse, pixelScale(view.w), reloadOf(state), opts.shake);
+    const artScale = pixelScale(view.w, view.h, view.touch);
+    drawIntelArrows(g, state, ox, oy, artScale, opts);
+    drawFragWarnings(g, state, ox, oy, artScale, opts);
+    drawCrosshair(g, opts.mouse, artScale, reloadOf(state), opts.shake);
     return { ox, oy };
   }
 
@@ -1446,7 +1449,7 @@ export function createRenderer(ctx) {
 
   /** Camera follows the player (lerp), offset toward the aim point (max 120 world px). */
   function updateCamera(camera, view, state, input, dt, snap = false) {
-    camera.zoom = pixelScale(view.w) / WU; // screen px per world unit
+    camera.zoom = pixelScale(view.w, view.h, view.touch) / WU;
     const p = state.player;
     let ox = (input.aimX - p.x) * 0.25;
     let oy = (input.aimY - p.y) * 0.25;
@@ -1496,7 +1499,7 @@ export function createRenderer(ctx) {
     clock += dt;
     tickEffects(dt);
     emitEmbers(state, dt);
-    const scale = pixelScale(view.w);
+    const scale = pixelScale(view.w, view.h, view.touch);
     const b = ensureBuffer(view, scale);
     const { ox, oy } = drawWorld(b.g, view, state, camera, dt, opts);
     ctx.imageSmoothingEnabled = false;

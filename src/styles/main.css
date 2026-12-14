@@ -401,12 +401,12 @@ body:has(> #game-intro) > #game { display: none; }
 }
 
 /* ---------- touch controls ---------- */
-.touch {
+#touch {
   position: fixed;
   left: 0;
   right: 0;
   top: 0;
-  bottom: var(--band-h); /* never over the HUD plates / minimap band */
+  bottom: var(--band-h);
   z-index: 10;
   touch-action: none;
   -webkit-touch-callout: none;
@@ -443,9 +443,9 @@ body:has(> #game-intro) > #game { display: none; }
 .touch-buttons {
   position: absolute;
   right: calc(6px + env(safe-area-inset-right, 0px));
-  top: calc(66px + env(safe-area-inset-top, 0px));
+  top: calc(var(--action-top, 66px) + env(safe-area-inset-top, 0px));
   display: grid;
-  grid-template-columns: repeat(2, 60px);
+  grid-template-columns: repeat(var(--action-columns, 2), 60px);
   gap: 6px;
 }
 
@@ -472,7 +472,7 @@ body:has(> #game-intro) > #game { display: none; }
 
 .tpause {
   position: absolute;
-  right: calc(6px + env(safe-area-inset-right, 0px));
+  right: calc(var(--pause-right, 6px) + env(safe-area-inset-right, 0px));
   top: calc(6px + env(safe-area-inset-top, 0px));
   width: 52px;
   height: 52px;
@@ -501,9 +501,18 @@ body:has(> #game-intro) > #game { display: none; }
   .dialog { padding: 8px 12px; gap: 8px; }
   .mi { min-height: 44px; padding: 4px 10px; }
   .title-side { gap: 6px; padding: 8px; }
+  .title-side .menu, .screens[data-screen='pause'] .menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .title-side .mi, .screens[data-screen='pause'] .mi { gap: 4px; padding-inline: 4px; }
+  .title-side .mi:last-child:nth-child(odd), .screens[data-screen='pause'] .mi:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .logo { margin: 2px auto; }
   #game-intro p { font-size: 14px; margin-top: 6px; }
   .floor-intro { top: 12%; }
-  .touch-buttons { top: calc(58px + env(safe-area-inset-top, 0px)); }
   .hintbar { display: none; }
+}
+
+@media (max-height: 320px) and (orientation: landscape) {
+  #game-intro p { display: none; }
 }

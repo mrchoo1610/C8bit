@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeHudLayout, rectsOverlap, rendererBounds } from '../../src/ui/hud-layout.js';
 import { GRID } from '../../src/ui/theme.js';
+import { pixelScale, setPixelScaleOverride } from '../../src/ui/renderer.js';
 import { messageRows } from '../../src/ui/hud-draw.js';
 import { measureText } from '../../src/ui/pixel/font.js';
 import { clearedMessage } from '../../src/core/floor-flow.js';
@@ -13,8 +14,23 @@ const SIZES = [
   { name: '1280x800', w: 1280, h: 800, touch: false },
   { name: '375x812', w: 375, h: 812, touch: true },
   { name: '812x375', w: 812, h: 375, touch: true },
+  { name: 'Chrome landscape', w: 932, h: 286, touch: true },
+  { name: 'short landscape', w: 744, h: 230, touch: true },
 ];
 const SAFES = [{}, { t: 24, r: 0, b: 34, l: 0 }, { t: 0, r: 44, b: 21, l: 44 }];
+
+test('landscape Chrome keeps the centre clear and respects manual zoom', () => {
+  const L = computeHudLayout({ w: 932, h: 286, touch: true });
+  assert.ok(L.floors.x + L.floors.w < L.vw / 2);
+  assert.equal(pixelScale(932, 286, true), 2);
+  assert.equal(pixelScale(932, 286, false), 3);
+  try {
+    setPixelScaleOverride(4);
+    assert.equal(pixelScale(932, 286, true), 4);
+  } finally {
+    setPixelScaleOverride(0);
+  }
+});
 
 function inside(r, L, safe) {
   const s = (v) => Math.ceil((v ?? 0) / L.u);
