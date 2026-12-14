@@ -1,5 +1,15 @@
 # C8bit
 
+**v0.3.1 · P18** — Chọn **Cài đặt → Độ khó ván mới** trước khi bắt đầu. Lựa chọn được lưu trên trình duyệt. Khi tiếp tục hoặc chơi lại tầng, game giữ mức của ván hiện tại. Ván từ v0.3.0 dùng mức Thường.
+
+| Độ khó | Sát thương đội nhận | HP hồi mỗi người khi lên tầng |
+|---|---:|---:|
+| Dễ | 60% | 45 |
+| Thường (mặc định) | 100% | 25 |
+| Khó | 125% | 10 |
+
+Hồi máu chỉ áp dụng cho thành viên còn sống và không vượt HP tối đa. Màn hình tạm dừng và kết quả hiển thị độ khó của ván.
+
 **v0.3.0 · P16 và P17**
 
 - Trong **Cài đặt**, chọn cỡ nút (100–125%), khoảng cách thêm từ mép phải (0, 24 hoặc 48 px) và độ nhạy hai cần (70–130%). Game tự giới hạn kích thước và khoảng cách trên màn hình hẹp.

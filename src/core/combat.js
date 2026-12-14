@@ -1,5 +1,6 @@
 // Hitscan combat. Pure.
 import { TILE_SIZE } from './constants.js';
+import { difficulty } from './difficulty.js';
 import { gasBlocksShot } from './gas-query.js';
 import { raycast } from './los.js';
 import { canFire, consumeShot, startReload, statsOf } from './weapons.js';
@@ -58,6 +59,9 @@ function nearestTarget(state, shooter, x0, y0, angle, maxDist) {
 
 export function applyDamage(state, shooter, hit, damage, x, y) {
   const { c, isHostage } = hit;
+  if (!isHostage && c.team === 'swat' && damage > 0 && state.difficulty && state.difficulty !== 'normal') {
+    damage = Math.max(1, Math.round(damage * difficulty(state.difficulty).damagePercent / 100));
+  }
   c.hp = (c.hp ?? 100) - damage;
   state.events.push({ type: 'hit', x, y, target: c.id, damage, hostage: isHostage, shooter: shooter.id, sx: shooter.x, sy: shooter.y });
   if (shooter.role === 'player' && !isHostage) state.stats.hits++;

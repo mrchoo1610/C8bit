@@ -8,6 +8,7 @@ import { createSkyline } from './skyline.js';
 import { cycleChoice, SCALE_CHOICES, TOUCH_CHOICES } from '../services/settings.js';
 import { floorTimeRows, formatFloorTime, resultRows, starCriteria, starRating } from './results.js';
 import { formatTime } from './ui-math.js';
+import { difficulty, difficulties } from '../core/difficulty.js';
 import { ACTIONS, actionKey, DEFAULT_KEYS, keyName, validKey } from '../services/bindings.js';
 
 const SEG = 10; // slider segments
@@ -223,6 +224,7 @@ function settingsView(ctx) {
     { id: 'buttonSize', kind: 'choice', label: 'CỠ NÚT' },
     { id: 'buttonOffset', kind: 'choice', label: 'CÁCH MÉP PHẢI' },
     { id: 'sensitivity', kind: 'choice', label: 'ĐỘ NHẠY CẦN' },
+    { id: 'difficulty', kind: 'choice', label: 'ĐỘ KHÓ VÁN MỚI' },
     { id: 'bindings', kind: 'button', label: 'ĐỔI PHÍM' },
     { id: 'back', kind: 'button', label: 'QUAY LẠI', primary: true },
   ];
@@ -230,7 +232,11 @@ function settingsView(ctx) {
   const backList = itemList(defs.slice(-2), sc, ctx, 'menu row');
   const all = [...items, ...backList.items];
   const byId = Object.fromEntries(all.map((i) => [i.def.id, i]));
+  const description = el('div', 'note');
   const refresh = () => {
+    const mode = difficulty(st.value('difficulty'));
+    byId.difficulty.setValue(mode.label);
+    description.textContent = `Ván mới · Đội nhận ${mode.damagePercent}% sát thương và hồi ${mode.heal} HP khi lên tầng.`;
     byId.volume.setValue(st.value('volume'));
     byId.muted.setValue(onOff(st.value('muted')));
     byId.shake.setValue(onOff(st.value('shake')));
@@ -251,11 +257,12 @@ function settingsView(ctx) {
     else if (id === 'buttonSize') st.set(id, cycleChoice([100, 110, 125], st.value(id), dir));
     else if (id === 'buttonOffset') st.set(id, cycleChoice([0, 24, 48], st.value(id), dir));
     else if (id === 'sensitivity') st.set(id, cycleChoice([70, 85, 100, 115, 130], st.value(id), dir));
+    else if (id === 'difficulty') st.set(id, cycleChoice(difficulties, st.value(id), dir));
     else st.set(id, !st.value(id));
     refresh();
   };
   ctx.onSlide = (id, frac) => { st.set(id, frac); refresh(); };
-  node.append(heading('CÀI ĐẶT', sc), box, backList.box);
+  node.append(heading('CÀI ĐẶT', sc), box, description, backList.box);
   refresh();
   const back = () => ctx.go(ctx.from ?? 'title');
   return { node, items: all, activate: id => id === 'bindings' ? ctx.go(id, { from: ctx.from }) : back(), adjust, back, refresh };
@@ -340,7 +347,7 @@ function pauseView(ctx) {
   const { box, items } = itemList(defs, sc, ctx);
   const g = ctx.game;
   const info = g ? `TẦNG ${g.floorIndex + 1}/${g.floorsTotal} · ${formatTime(g.stats.timeSec)}` : '';
-  node.append(heading('TẠM DỪNG', sc), note(info, sc), box);
+  node.append(heading('TẠM DỪNG', sc), note(info + ' · ' + difficulty(g?.difficulty).label, sc), box);
   const act = { resume: () => ctx.h.onResume(), floor: () => ctx.h.onRestartFloor(), settings: () => ctx.go('settings', { from: 'pause' }), menu: () => ctx.h.onMenu() };
   return { node, items, activate: (id) => id === 'fullscreen' ? toggleFullscreen() : act[id](), adjust: () => {}, back: () => ctx.h.onResume() };
 }
@@ -376,7 +383,7 @@ function resultsView(ctx, victory) {
     right.append(statLine(`TẦNG ${row.floor}`, formatFloorTime(row), sc, row.state === 'current' && !victory ? 'bad' : null));
   }
   cols.append(left, right);
-  node.append(head);
+  node.append(head, note('ĐỘ KHÓ · ' + difficulty(g.difficulty).label, sc));
   if (g.debugUsed) {
     node.append(note('VÁN DEBUG — KHÔNG XẾP HẠNG', sc, THEME.amber));
   } else if (victory) {

@@ -109,6 +109,7 @@ Implement ONE phase at a time; do not start the next phase before the current on
 |---|---|---|---|---|
 | P16 ✅ | Touch settings | [07](specs/07-ui.md) | settings, touch controls, HUD layout | Button scale, right inset and stick sensitivity with safe-area limits. |
 | P17 ✅ | Local autosave and continue | [06](specs/06-game-flow.md) | progress, main, title | Mid-floor restore, restart point, confirm overwrite, clear completed runs. |
+| P18 ✅ | Difficulty presets | [08](specs/08-testing.md) | difficulty, settings, progress, balance | Easy, normal and hard with fixed per-run settings and legacy save support. |
 
 Playable milestones include **P4** (sandbox), **P7** (first encounter), **P9** (full game loop), **P12** (release), **P13** (UI upgrade), **P14c** (interactive environments), **P15** (stability) and **P17** (resume).
 

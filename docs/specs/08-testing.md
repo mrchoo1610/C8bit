@@ -1,5 +1,15 @@
 # Testing
 
+## P18 difficulty comparison
+
+Run `npm run balance -- 30 1000 easy` and repeat with `normal` and `hard`. The same 30 seeds produced the following counts of successful floor completions in v0.3.1. No runs timed out. Treat these as comparisons for this bot only.
+
+| Mode | F1 | F2 | F3 | F4 | F5 |
+|---|---:|---:|---:|---:|---:|
+| Easy | 30 | 25 | 19 | 9 | 2 |
+| Normal | 30 | 21 | 7 | 0 | 0 |
+| Hard | 30 | 16 | 3 | 0 | 0 |
+
 ## P15 regression checks
 
 Run from the project root with Node.js 20 or newer. No npm packages are required.

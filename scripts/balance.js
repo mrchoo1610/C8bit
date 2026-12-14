@@ -8,12 +8,15 @@ import { tileOf } from '../src/core/ai-movement.js';
 import { findPath } from '../src/core/pathfinding.js';
 import { nearStairs } from '../src/core/floor-flow.js';
 
+import { difficulties } from '../src/core/difficulty.js';
+const mode = process.argv[4] ?? 'normal';
+assert.ok(difficulties.includes(mode), 'Choose easy, normal or hard');
 const count = Number(process.argv[2] ?? 5);
 const first = Number(process.argv[3] ?? 1000);
 const stride = 37;
 const limit = 120; // seconds per floor
 assert.ok(Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(first) &&
-  first >= 0 && first + (count - 1) * stride < 2 ** 32, 'Usage: npm run balance -- [count] [firstSeed]');
+  first >= 0 && first + (count - 1) * stride < 2 ** 32, 'Usage: npm run balance -- [count] [firstSeed] [easy|normal|hard]');
 
 function controller(g) {
   const p = g.player;
@@ -55,7 +58,7 @@ const outcomes = { victory: 0, gameOver: 0, timeout: 0 };
 const timeouts = [];
 for (let i = 0; i < count; i++) {
   const seed = first + i * stride;
-  const g = createGame(seed);
+  const g = createGame(seed, mode);
   for (const row of floors) {
     const input = controller(g);
     const start = g.stats.timeSec;
@@ -84,4 +87,4 @@ const summary = floors.map(({ floor, entered, cleared, seconds }) => ({
   clearedPct: entered ? +(100 * cleared / entered).toFixed(1) : null,
   meanSeconds: entered ? +(seconds / entered).toFixed(1) : null,
 }));
-console.log(JSON.stringify({ count, first, stride, outcomes, timeouts, floors: summary }, null, 2));
+console.log(JSON.stringify({ mode, count, first, stride, outcomes, timeouts, floors: summary }, null, 2));

@@ -240,7 +240,7 @@ function randomSeed() {
 }
 
 function newGame() {
-  game = createGame(randomSeed());
+  game = createGame(randomSeed(), settings.value('difficulty'));
   floorEntry = captureFloorEntry(game);
   floorTimes = createFloorTimes();
   resetFeedback(feedback);

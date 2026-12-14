@@ -1,5 +1,6 @@
 // World state + per-step update. Pure: no DOM/window access.
 import { FLOORS, MAP_H, MAP_W, TILE, TILE_SIZE } from './constants.js';
+import { difficultyId } from './difficulty.js';
 import { alertAt, DOOR_NOISE_RADIUS, FOOTSTEP_RADIUS, reloadWeapon, shootWeapon } from './combat.js';
 import { processImpacts, tickClouds } from './extinguishers.js';
 import { tickGas } from './gas.js';
@@ -40,10 +41,11 @@ const FRONT_DOT = 0.3; // cos of the "in front" half-angle (~72 deg)
 
 // ---------- creation ----------
 
-export function createGame(seed) {
+export function createGame(seed, mode = 'normal') {
   const building = generateBuilding(seed);
   const state = {
     seed,
+    difficulty: difficultyId(mode),
     debugUsed: false,
     building,
     floorIndex: 0,

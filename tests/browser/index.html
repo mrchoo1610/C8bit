@@ -53,6 +53,8 @@
     click('CỠ NÚT');
     click('CÁCH MÉP PHẢI');
     click('ĐỘ NHẠY CẦN');
+    click('ĐỘ KHÓ VÁN MỚI');
+    check(doc.querySelector('.settings .note').textContent.includes('125%'), 'Hiện thay đổi của độ khó Khó');
     check(doc.documentElement.style.getPropertyValue('--button-scale') !== '', 'Cập nhật cấu hình cảm ứng');
     click('ĐỔI PHÍM');
     const up = () => doc.querySelector('button [aria-label="ĐI LÊN"]').closest('button').querySelector('kbd').textContent;
@@ -69,6 +71,7 @@
     click('QUAY LẠI');
     click('QUAY LẠI');
     check(pausedAt(floor), 'Đổi phím xong vẫn tạm dừng đúng tầng');
+    check(pausedAt(floor).getAttribute('aria-label').endsWith('THƯỜNG'), 'Ván đang chơi giữ độ khó ban đầu');
     check(doc.querySelector('button [aria-label="TOÀN MÀN HÌNH"]'), 'Toàn màn hình khi tạm dừng');
     check(pausedAt(floor), debug ? 'F2 chuyển đến tầng 2' : 'F2 giữ nguyên tầng 1');
     key('F3');
@@ -127,6 +130,7 @@
       check(Math.abs(buttons.width - 138.6) < 1 && buttons.bottom <= 180 && pause.right < buttons.left && pause.width === 52,
         'Các nút cảm ứng nằm cạnh nút tạm dừng trên màn hình ngang thấp');
       doc.querySelector('.tpause').dispatchEvent(new win.PointerEvent('pointerdown'));
+      check(doc.querySelector('[aria-label$="· KHÓ"]'), 'Ván mới dùng mức Khó');
       click('VỀ MENU');
       check(calls.at(-1) === 'unlock', 'Nhả khóa xoay khi về menu');
       win.confirm = () => false;

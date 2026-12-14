@@ -6,12 +6,13 @@ import { loadFloor } from './spawn.js';
 import { enemiesRemaining } from './state-queries.js';
 import { statsOf } from './weapons.js';
 import { addFrag } from './frag.js';
+import { difficulty } from './difficulty.js';
 
 export const FADE_TIME = 0.6; // s total: half fading to black, half back in
 export const STAIRS_DWELL = 0.5; // s standing on the stairs counts as "use"
 export const STAIRS_RETRY = 1.5; // s between "N targets left" messages
 export const REWARD_AMMO = 60;
-export const REWARD_HEAL = 25;
+export const REWARD_HEAL = difficulty('normal').heal;
 export const MAX_FLASHBANGS = 3;
 export const MSG_VICTORY = 'NHIỆM VỤ HOÀN THÀNH';
 
@@ -95,7 +96,7 @@ function addReserve(actor, n) {
 function applyRewards(state) {
   for (const a of [state.player, ...livingMates(state)]) {
     addReserve(a, REWARD_AMMO);
-    a.hp = Math.min(a.maxHp, a.hp + REWARD_HEAL);
+    a.hp = Math.min(a.maxHp, a.hp + difficulty(state.difficulty).heal);
   }
   state.flashbangs = Math.min(MAX_FLASHBANGS, (state.flashbangs ?? 0) + 1);
   addFrag(state);

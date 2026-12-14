@@ -1,4 +1,5 @@
 import { createGame } from '../core/game-state.js';
+import { difficultyId } from '../core/difficulty.js';
 import { createRng } from '../core/rng.js';
 import { FLOORS, MAP_W, MAP_H } from '../core/constants.js';
 
@@ -25,6 +26,7 @@ export function decodeProgress(text) {
         !Number.isFinite(state.stats.timeSec) || state.actors[0].id !== 'player' ||
         !Array.isArray(state.roster) || !Array.isArray(state.hostages)) return null;
     const game = createGame(state.seed);
+    state.difficulty = difficultyId(state.difficulty);
     const grid = game.grid;
     const bytes = data => {
       if (!Array.isArray(data) || data.length !== MAP_W * MAP_H) throw Error('Invalid map');
