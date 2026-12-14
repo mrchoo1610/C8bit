@@ -141,8 +141,10 @@ function titleView(ctx) {
   const { intro, credit } = ctx.h;
   const heading = intro.querySelector('h1');
   heading.replaceChildren(titleLogo(heading.textContent, sc.title + 2));
+  const saved = ctx.h.savedFloor();
   const defs = [
-    { id: 'start', kind: 'button', label: 'BẮT ĐẦU', primary: true },
+    ...(saved ? [{ id: 'continue', kind: 'button', label: 'TIẾP TỤC F' + saved, primary: true }] : []),
+    { id: 'start', kind: 'button', label: 'BẮT ĐẦU', primary: !saved },
     { id: 'help', kind: 'button', label: 'HƯỚNG DẪN' },
     { id: 'settings', kind: 'button', label: 'CÀI ĐẶT' },
     ...fullscreenItems(),
@@ -155,7 +157,11 @@ function titleView(ctx) {
     node, items, tick: (ms) => sky.tick(ms),
     activate(id) {
       if (id === 'fullscreen') return toggleFullscreen();
-      if (id === 'start') return ctx.h.onStart();
+      if (id === 'continue') return ctx.h.onContinue();
+      if (id === 'start') {
+        if (!saved || window.confirm('Bắt đầu ván mới sẽ ghi đè ván đang lưu. Tiếp tục?')) ctx.h.onStart();
+        return;
+      }
       ctx.go(id, { from: 'title' });
     },
     adjust: () => {},
@@ -214,6 +220,9 @@ function settingsView(ctx) {
     { id: 'colorblind', kind: 'toggle', label: 'MÀU CHO NGƯỜI MÙ MÀU' },
     { id: 'touch', kind: 'choice', label: 'ĐIỀU KHIỂN CẢM ỨNG' },
     { id: 'haptics', kind: 'toggle', label: 'RUNG KHI CHẠM' },
+    { id: 'buttonSize', kind: 'choice', label: 'CỠ NÚT' },
+    { id: 'buttonOffset', kind: 'choice', label: 'CÁCH MÉP PHẢI' },
+    { id: 'sensitivity', kind: 'choice', label: 'ĐỘ NHẠY CẦN' },
     { id: 'bindings', kind: 'button', label: 'ĐỔI PHÍM' },
     { id: 'back', kind: 'button', label: 'QUAY LẠI', primary: true },
   ];
@@ -230,12 +239,18 @@ function settingsView(ctx) {
     byId.colorblind.setValue(onOff(st.value('colorblind')));
     byId.touch.setValue(TOUCH_LABEL[st.value('touch')]);
     byId.haptics.setValue(onOff(st.value('haptics')));
+    byId.buttonSize.setValue(st.value('buttonSize') + '%');
+    byId.buttonOffset.setValue('+' + st.value('buttonOffset') + ' PX');
+    byId.sensitivity.setValue(st.value('sensitivity') + '%');
   };
   const SLIDE_STEP = 0.1;
   const adjust = (id, dir) => {
     if (id === 'volume') st.set('volume', Math.round((st.value('volume') + dir * SLIDE_STEP) * 10) / 10);
     else if (id === 'scale') st.set('scale', cycleChoice(SCALE_CHOICES, st.value('scale'), dir));
     else if (id === 'touch') st.set('touch', cycleChoice(TOUCH_CHOICES, st.value('touch'), dir));
+    else if (id === 'buttonSize') st.set(id, cycleChoice([100, 110, 125], st.value(id), dir));
+    else if (id === 'buttonOffset') st.set(id, cycleChoice([0, 24, 48], st.value(id), dir));
+    else if (id === 'sensitivity') st.set(id, cycleChoice([70, 85, 100, 115, 130], st.value(id), dir));
     else st.set(id, !st.value(id));
     refresh();
   };

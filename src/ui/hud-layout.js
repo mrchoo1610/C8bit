@@ -69,7 +69,7 @@ function bottomRow(inner, mm, portrait, floors) {
  * Returns { u, vw, vh, tile, plates, objective, messages, killFeed, player, team, minimap, map, floors, floorsHorizontal,
  *           bandTop, bandCss, safeRect, touch: { pause, buttons } | null }.
  */
-export function computeHudLayout({ w, h, touch = false, safe = {}, floors = FLOOR_FLOORS }) {
+export function computeHudLayout({ w, h, touch = false, safe = {}, floors = FLOOR_FLOORS, buttonSize = 100, buttonOffset = 0 }) {
   const u = hudUnit(w, h, touch);
   const vw = Math.floor(w / u);
   const vh = Math.floor(h / u);
@@ -93,7 +93,21 @@ export function computeHudLayout({ w, h, touch = false, safe = {}, floors = FLOO
     Object.assign(row.floors, { x: x + mm.w + MARGIN, y });
     if (row.player.y < y + mm.h + MARGIN) row.player.x = row.floors.x + row.floors.w + MARGIN;
   }
-  const tr = touch ? touchRects(u, inner.x1, inner.y0, compact, height) : null;
+  const band = (compact ? row.player.y : row.minimap.y) - MARGIN;
+  const offset = Math.min(Math.ceil(buttonOffset / u), Math.max(0, inner.x1 - inner.x0 - (compact ? 510 : 320)));
+  const tr = touch ? touchRects(u, inner.x1 - offset, inner.y0, compact, height) : null;
+  if (tr) {
+    const b = tr.buttons;
+    const factor = Math.max(1, Math.min(buttonSize / 100, (band - b.y) / b.h,
+      (tr.pause.x - objective.x - objective.w - 108 + b.w) / b.w));
+    const extra = Math.ceil(b.w * factor) - b.w;
+    b.x -= extra;
+    b.w += extra;
+    b.h = Math.ceil(b.h * factor);
+    if (compact) tr.pause.x -= extra;
+    tr.factor = factor;
+    tr.offset = offset * u;
+  }
   const msgRight = tr ? tr.pause.x - MARGIN : inner.x1 - MARGIN;
   const msgLeft = Math.max(msgRight - PLATE.messageW, objective.x + objective.w + MARGIN);
   const messages = rect(msgLeft, inner.y0 + MARGIN, Math.max(0, msgRight - msgLeft), PLATE.messageH);

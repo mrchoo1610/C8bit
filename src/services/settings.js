@@ -8,6 +8,7 @@ export const SCALE_CHOICES = Object.freeze(['auto', 2, 3, 4]);
 export const TOUCH_CHOICES = Object.freeze(['auto', 'on', 'off']);
 
 export const DEFAULTS = Object.freeze({
+  buttonSize: 100, buttonOffset: 0, sensitivity: 100,
   bindings: DEFAULT_KEYS,
   volume: 0.6, // 0..1
   muted: false,
@@ -28,6 +29,9 @@ export function validate(raw) {
   const vol = Number(r.volume);
   return {
     bindings: validateKeys(r.bindings),
+    buttonSize: oneOf(r.buttonSize, [100, 110, 125], 100),
+    buttonOffset: oneOf(r.buttonOffset, [0, 24, 48], 0),
+    sensitivity: oneOf(r.sensitivity, [70, 85, 100, 115, 130], 100),
     volume: typeof r.volume === 'number' && Number.isFinite(vol) ? Math.round(Math.min(1, Math.max(0, vol)) * 100) / 100 : DEFAULTS.volume,
     muted: bool(r.muted, DEFAULTS.muted),
     shake: bool(r.shake, DEFAULTS.shake),

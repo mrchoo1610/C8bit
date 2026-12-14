@@ -12,8 +12,12 @@
 <h1>Kiểm tra C8bit</h1>
 <p id="status">Đang kiểm tra…</p>
 <ol></ol>
-<iframe title="C8bit" width="320" height="568" src="../../"></iframe>
-<iframe title="C8bit debug" width="344" height="812" src="../../?debug=1"></iframe>
+<script>
+  // Isolate these same-origin fixtures from actual saves and settings.
+  for (const key of ['c8bit.settings', 'c8bit.progress', 'c8bit.debug.progress']) sessionStorage.removeItem(key);
+</script>
+<iframe title="C8bit" width="320" height="568" src="../../?fixture"></iframe>
+<iframe title="C8bit debug" width="344" height="812" src="../../?debug=1&fixture"></iframe>
 <script type="module">
   const status = document.querySelector('#status');
   function check(ok, label) {
@@ -24,6 +28,7 @@
   }
   function play(frame, debug) {
     const win = frame.contentWindow;
+    win.confirm = () => true;
     const doc = win.document;
     const key = (key) => {
       for (const type of ['keydown', 'keyup']) win.dispatchEvent(new win.KeyboardEvent(type, { key, cancelable: true }));
@@ -45,6 +50,10 @@
     key('Escape');
     const floor = debug ? 2 : 1;
     click('CÀI ĐẶT');
+    click('CỠ NÚT');
+    click('CÁCH MÉP PHẢI');
+    click('ĐỘ NHẠY CẦN');
+    check(doc.documentElement.style.getPropertyValue('--button-scale') !== '', 'Cập nhật cấu hình cảm ứng');
     click('ĐỔI PHÍM');
     const up = () => doc.querySelector('button [aria-label="ĐI LÊN"]').closest('button').querySelector('kbd').textContent;
     click('ĐI LÊN');
@@ -109,17 +118,34 @@
       check(calls.join() === 'landscape', 'Khóa ngang sau khi yêu cầu toàn màn hình hoàn tất');
       const buttons = doc.querySelector('.touch-buttons').getBoundingClientRect();
       const pause = doc.querySelector('.tpause').getBoundingClientRect();
-      check(buttons.width === 126 && buttons.bottom <= 170 && pause.right < buttons.left && pause.width === 52,
+      const left = doc.querySelector('.touch-zone.left');
+      const drag = (type, x) => left.dispatchEvent(new win.PointerEvent(type, { pointerType: 'touch', pointerId: 9, clientX: x, clientY: 140 }));
+      drag('pointerdown', 200);
+      drag('pointermove', 220);
+      check(left.querySelector('.stick-knob').style.transform.includes('23px'), 'Độ nhạy 115% cho cần di chuyển');
+      drag('pointerup', 220);
+      check(Math.abs(buttons.width - 138.6) < 1 && buttons.bottom <= 180 && pause.right < buttons.left && pause.width === 52,
         'Các nút cảm ứng nằm cạnh nút tạm dừng trên màn hình ngang thấp');
       doc.querySelector('.tpause').dispatchEvent(new win.PointerEvent('pointerdown'));
       click('VỀ MENU');
       check(calls.at(-1) === 'unlock', 'Nhả khóa xoay khi về menu');
+      win.confirm = () => false;
+      click('BẮT ĐẦU');
+      check(doc.querySelector('#screens.open [aria-label="TIẾP TỤC F1"]'), 'Hủy ghi đè giữ lại ván');
+      win.confirm = () => true;
       doc.documentElement.requestFullscreen = async () => { throw new Error('denied'); };
       win.screen.orientation.lock = async () => { throw new Error('unsupported'); };
       click('BẮT ĐẦU');
       await new Promise(resolve => setTimeout(resolve, 0));
       check(!doc.querySelector('#screens.open') && !doc.querySelector('#touch').hidden,
         'Vẫn chơi được khi trình duyệt từ chối cả hai yêu cầu');
+      await new Promise(resolve => {
+        normal.addEventListener('load', resolve, { once: true });
+        normal.contentWindow.location.reload();
+      });
+      const restored = normal.contentDocument;
+      restored.querySelector('[aria-label="TIẾP TỤC F1"]').closest('button').click();
+      check(!restored.querySelector('#screens.open'), 'Mở lại ván sau khi tải lại trang');
       status.textContent = 'Đạt tất cả kiểm tra';
       status.dataset.status = 'pass';
     } catch (error) {

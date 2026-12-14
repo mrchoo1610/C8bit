@@ -10,6 +10,7 @@ export function createRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   return {
+    getState: () => s,
     next,
     /** Integer in [min, max] inclusive. */
     int(min, max) {

@@ -1,5 +1,11 @@
 # C8bit
 
+**v0.3.0 · P16 và P17**
+
+- Trong **Cài đặt**, chọn cỡ nút (100–125%), khoảng cách thêm từ mép phải (0, 24 hoặc 48 px) và độ nhạy hai cần (70–130%). Game tự giới hạn kích thước và khoảng cách trên màn hình hẹp.
+- Chọn **Tiếp tục F…** ở menu chính để trở lại ván đang chơi. Một ván được lưu trên mỗi trình duyệt tại cùng địa chỉ web. Game lưu khi bắt đầu, mỗi 10 giây chơi, sau chuyển tầng, khi tạm dừng và khi ẩn trang. Khi đóng đột ngột có thể mất phần chưa lưu. Hãy tạm dừng trước khi thoát.
+- **Bắt đầu** hỏi trước khi thay ván đã lưu. Thắng hoặc thua sẽ xóa ván. Dữ liệu không đồng bộ giữa các máy. Xóa dữ liệu trang web cũng xóa ván. Khi trình duyệt chặn lưu trữ, game chỉ giữ ván trong bộ nhớ của trang.
+
 Game bắn súng chiến thuật góc nhìn từ trên xuống (pixel art 3/4). Bạn là chỉ huy đội SWAT 3 người, dọn sạch từng tầng
 của một tòa nhà 5 tầng (sảnh + 4 tầng văn phòng) bị khủng bố chiếm giữ. Tác chiến trong không gian kín, có sương mù chiến
 tranh, tiếng ồn thu hút kẻ địch, con tin cần giải cứu và đồng đội AI. Chạy thẳng trên trình duyệt, JavaScript thuần

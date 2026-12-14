@@ -9,7 +9,7 @@ const BUTTONS = [
 const NO_HAPTICS = { tap: () => false, damage: () => false };
 
 /** One floating stick bound to a zone element; tracks a single pointerId. */
-function createStick(zone) {
+function createStick(zone, sensitivity) {
   const base = el('div', 'stick-base');
   const knob = knobCanvas(10, 4);
   base.append(ringCanvas(28, 4), knob);
@@ -47,8 +47,8 @@ function createStick(zone) {
   });
   zone.addEventListener('pointermove', (e) => {
     if (e.pointerId !== s.id) return;
-    s.dx = e.clientX - s.ox;
-    s.dy = e.clientY - s.oy;
+    s.dx = (e.clientX - s.ox) * sensitivity();
+    s.dy = (e.clientY - s.oy) * sensitivity();
     moveKnob();
   });
   zone.addEventListener('pointerup', end);
@@ -72,8 +72,9 @@ export function createTouchControls({ root, input, onPause, haptics = NO_HAPTICS
   root.append(layer);
   layer.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  const moveStick = createStick(left);
-  const aimStick = createStick(right);
+  let sensitivity = 1;
+  const moveStick = createStick(left, () => sensitivity);
+  const aimStick = createStick(right, () => sensitivity);
 
   for (const [label, flag, icon] of BUTTONS) {
     const b = el('button', 'tbtn plate');
@@ -129,6 +130,7 @@ export function createTouchControls({ root, input, onPause, haptics = NO_HAPTICS
 
   return {
     isEnabled: () => enabled,
+    setSensitivity(value) { sensitivity = value; },
     setMode(m) {
       mode = m;
       recompute();

@@ -19,6 +19,18 @@ const SIZES = [
 ];
 const SAFES = [{}, { t: 24, r: 0, b: 34, l: 0 }, { t: 0, r: 44, b: 21, l: 44 }];
 
+test('largest touch controls stay within safe areas and leave the pause button clear', () => {
+  for (const size of SIZES.filter(s => s.touch)) {
+    const safe = size.w > size.h ? SAFES[2] : SAFES[1];
+    const L = computeHudLayout({ ...size, safe, buttonSize: 125, buttonOffset: 48 });
+    const { buttons, pause } = L.touch;
+    assert.ok(inside(buttons, L, safe) && inside(pause, L, safe), size.name);
+    assert.ok(!rectsOverlap(buttons, pause), size.name);
+    assert.ok(buttons.y + buttons.h <= L.bandTop, size.name);
+    assert.ok(L.plates.every(p => !rectsOverlap(p, buttons)), size.name);
+  }
+});
+
 test('landscape Chrome keeps the centre clear and respects manual zoom', () => {
   const L = computeHudLayout({ w: 932, h: 286, touch: true });
   assert.ok(L.floors.x + L.floors.w < L.vw / 2);

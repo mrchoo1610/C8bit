@@ -105,11 +105,16 @@ Implement ONE phase at a time; do not start the next phase before the current on
 | P14c ✅ | **Pantry + exploding gas cylinders** (after P14b) | [03](specs/03-combat.md#kitchen-gas-cylinders-p14c) | core/gas.js, office-gen/lease-zones (pantry), tuning.js, ai, ui/gas-blast.js, props, renderer, audio | Shoot cylinder → 1 s leak + jet flame → explosion r=4 + chain + 6 s fire patch; big fireball + smoke column. Test: gas |
 | P15 ✅ | **Stability and regression checks · v0.2.0** | [06](specs/06-game-flow.md), [08](specs/08-testing.md) | floor flow, snapshots, HUD, debug, tests, scripts, CI | Final hostages counted, restarts restore stock, jumps opt-in and unranked, 320–375 px HUD checked. |
 
-Playable milestones include **P4** (sandbox), **P7** (first encounter), **P9** (full game loop), **P12** (release), **P13** (UI upgrade), **P14c** (interactive environments) and **P15** (stability).
+| Phase | Feature | Spec | Modules | Check |
+|---|---|---|---|---|
+| P16 ✅ | Touch settings | [07](specs/07-ui.md) | settings, touch controls, HUD layout | Button scale, right inset and stick sensitivity with safe-area limits. |
+| P17 ✅ | Local autosave and continue | [06](specs/06-game-flow.md) | progress, main, title | Mid-floor restore, restart point, confirm overwrite, clear completed runs. |
+
+Playable milestones include **P4** (sandbox), **P7** (first encounter), **P9** (full game loop), **P12** (release), **P13** (UI upgrade), **P14c** (interactive environments), **P15** (stability) and **P17** (resume).
 
 ### Follow-up after P15 (v0.2.4)
 
-All 24 phase rows above are marked complete. The [P13 review](specs/10-ui-upgrade.md) identified two remaining features.
+The original 24 phase rows through P15 are marked complete. The [P13 review](specs/10-ui-upgrade.md) identified two remaining features.
 
 - [x] P13a — objective icons and counts for team kills, surviving teammates and rescued hostages.
 - [x] P13c — persistent keyboard remapping with conflict checks, cancel and reset.

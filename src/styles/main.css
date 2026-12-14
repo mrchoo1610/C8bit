@@ -208,7 +208,7 @@ body {
   display: grid;
   grid-auto-flow: column;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: repeat(4, auto);
+  grid-template-rows: repeat(6, auto);
   gap: 6px 12px;
 }
 
@@ -447,7 +447,9 @@ body:has(> #game-intro) > #game { display: none; }
 
 .touch-buttons {
   position: absolute;
-  right: calc(6px + env(safe-area-inset-right, 0px));
+  right: calc(6px + var(--button-offset, 0px) + env(safe-area-inset-right, 0px));
+  transform-origin: top right;
+  transform: scale(var(--button-scale, 1));
   top: calc(var(--action-top, 66px) + env(safe-area-inset-top, 0px));
   display: grid;
   grid-template-columns: repeat(var(--action-columns, 2), 60px);

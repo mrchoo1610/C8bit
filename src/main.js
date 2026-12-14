@@ -14,6 +14,7 @@ import { floorKindLabel, introObjective } from './ui/hud-format.js';
 import { createRenderer, pixelScale, setPixelScaleOverride } from './ui/renderer.js';
 import { applyColorblind, installCssVars } from './ui/theme.js';
 import { createSettings } from './services/settings.js';
+import { progressStore } from './services/progress.js';
 import { createHaptics, hitsPlayer } from './ui/haptics.js';
 import { captureFloorEntry, restoreFloorEntry } from './core/floor-snapshot.js';
 import { createFloorTimes, recordFloorTimes } from './ui/results.js';
@@ -30,7 +31,11 @@ const fpsEl = document.getElementById('fps');
 const debugEl = document.getElementById('debug');
 const safeProbe = document.getElementById('safe-probe');
 installCssVars(document.documentElement);
-const settings = createSettings();
+// Test frames must never replace the player's local settings or run.
+const fixture = window.parent !== window && new URLSearchParams(location.search).has('fixture');
+let storage = null;
+try { storage = fixture ? sessionStorage : localStorage; } catch { /* Storage blocked */ }
+const settings = createSettings(storage);
 const renderer = createRenderer(ctx);
 const audio = createAudio({ volume: settings.value('volume'), muted: settings.value('muted'), persist: false }); // settings own persistence
 const haptics = createHaptics({ enabled: () => settings.value('haptics') });
@@ -56,13 +61,44 @@ const OVER_DELAY = { gameOver: 1.2, victory: 0.6 };
 
 let floorEntry = null; // team snapshot taken when the current floor was entered (pause menu: restart floor)
 let floorTimes = createFloorTimes();
+const progress = progressStore(debugEnabled ? 'c8bit.debug.progress' : 'c8bit.progress', storage);
+let savedRun = progress.load();
+let lastSave = 0;
+
+function saveRun() {
+  if (game.debugUsed || game.phase !== 'playing') return;
+  lastSave = game.stats.timeSec;
+  if (!progress.save(game, floorEntry, floorTimes)) {
+    game.messages.push({ text: 'KHÔNG LƯU ĐƯỢC VÁN', ttl: 3 });
+  }
+}
 
 const screens = createScreens({
   intro: document.getElementById('game-intro'),
   credit: document.querySelector('.title-credit'),
   settings,
+  savedFloor: () => savedRun ? savedRun.game.floorIndex + 1 : 0,
+  onContinue() {
+    audio.unlock();
+    game = savedRun.game;
+    floorEntry = savedRun.entry;
+    floorTimes = savedRun.times;
+    lastSave = game.stats.timeSec;
+    savedRun = null;
+    introFloor = game.floorIndex;
+    overTimer = 0;
+    resetFeedback(feedback);
+    renderer.resetFloorFx();
+    camera.x = game.player.x;
+    camera.y = game.player.y;
+    touch.reset();
+    ui = 'paused';
+    resumeGame();
+    if (window.matchMedia('(pointer: coarse)').matches) void enterMobileView(game);
+  },
   onStart() {
     startGame();
+    savedRun = null;
     if (window.matchMedia('(pointer: coarse)').matches) void enterMobileView(game);
   },
   onResume: resumeGame,
@@ -84,6 +120,8 @@ function applySetting(cur, key) {
   if (on('colorblind')) applyColorblind(cur.colorblind, document.documentElement);
   if (on('fps')) updateFpsVisible();
   if (on('touch')) touch.setMode(cur.touch);
+  if (on('sensitivity')) touch.setSensitivity(cur.sensitivity / 100);
+  if (key === 'buttonSize' || key === 'buttonOffset') relayout();
   if (on('scale')) {
     setPixelScaleOverride(cur.scale === 'auto' ? 0 : cur.scale);
     if (view.w) resize();
@@ -94,6 +132,7 @@ settings.subscribe(applySetting);
 function restartFloor() {
   if (!floorEntry) return startGame();
   restoreFloorEntry(game, floorEntry);
+  saveRun();
   resetFeedback(feedback);
   renderer.resetFloorFx();
   renderer.updateCamera(camera, view, game, inputCtl.input, 0, true);
@@ -135,6 +174,7 @@ document.addEventListener('fullscreenchange', () => {
 function startGame() {
   audio.unlock();
   newGame();
+  saveRun();
   inputCtl.reset();
   touch.reset();
   ui = 'playing';
@@ -146,6 +186,7 @@ function startGame() {
 
 function toMenu() {
   releaseOrientation();
+  savedRun = progress.load();
   ui = 'title';
   inputCtl.reset();
   touch.setVisible(false);
@@ -155,6 +196,7 @@ function toMenu() {
 
 function pauseGame() {
   if (ui !== 'playing') return;
+  saveRun();
   ui = 'paused';
   inputCtl.reset();
   touch.setVisible(false);
@@ -251,7 +293,8 @@ function readSafeInsets() {
 function relayout() {
   layoutTouch = touch.isEnabled();
   view.touch = layoutTouch;
-  const layout = computeHudLayout({ w: window.innerWidth, h: window.innerHeight, touch: layoutTouch, safe: readSafeInsets(), floors: FLOORS });
+  const { buttonSize, buttonOffset } = settings.get();
+  const layout = computeHudLayout({ w: window.innerWidth, h: window.innerHeight, touch: layoutTouch, safe: readSafeInsets(), floors: FLOORS, buttonSize, buttonOffset });
   minimap.setScale(layout.tile);
   hud.resize(layout);
   hudBounds = rendererBounds(layout);
@@ -262,7 +305,10 @@ function relayout() {
   root.setProperty('--band-h', `${columns ? window.innerHeight - layout.inner.y1 : layout.bandCss}px`);
   root.setProperty('--action-columns', String(columns ?? 2));
   root.setProperty('--action-top', columns ? '6px' : '66px');
-  root.setProperty('--pause-right', columns ? `${layout.touch.buttons.w + 12}px` : '6px');
+  const offset = layout.touch?.offset ?? 0;
+  root.setProperty('--button-offset', offset + 'px');
+  root.setProperty('--button-scale', String(layout.touch?.factor ?? 1));
+  root.setProperty('--pause-right', (offset + (columns ? layout.touch.buttons.w + 12 : 6)) + 'px');
   root.setProperty('--hud-top', `${(layout.objective.y + layout.objective.h + 4) * layout.u}px`);
 }
 
@@ -301,6 +347,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 function step(dt) {
+  const previousPhase = game.phase;
   update(game, dt, inputCtl.input);
   inputCtl.consumeEdges();
   recordFloorTimes(floorTimes, game.events, game.stats.timeSec);
@@ -311,6 +358,9 @@ function step(dt) {
   feedbackEvents(feedback, game.events, game);
   if (game.events.some((e) => e.type === 'nextFloor')) renderer.updateCamera(camera, view, game, inputCtl.input, 0, true);
   game.events.length = 0;
+  if (!game.debugUsed && (game.phase === 'victory' || game.phase === 'gameOver')) {
+    if (previousPhase !== game.phase) progress.clear();
+  } else if ((previousPhase === 'transition' && game.phase === 'playing') || game.stats.timeSec - lastSave >= 10) saveRun();
 }
 
 function drawFade(alpha) {
@@ -378,6 +428,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+window.addEventListener('pagehide', () => { if (ui === 'playing') saveRun(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseGame();
   running = !document.hidden;
