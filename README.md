@@ -21,23 +21,20 @@ SSH vào server bằng tài khoản có quyền chạy Docker và đọc reposit
 docker compose version
 git clone --branch main https://github.com/mrchoo1610/C8bit.git "$HOME/C8bit"
 cd "$HOME/C8bit"
-docker compose up -d --build --wait
-docker compose ps
-curl -I http://127.0.0.1:8137/
+./scripts/deploy.sh --no-pull
 ```
 
-Khi dịch vụ `web` báo `healthy` và trang chủ trả HTTP 200, cấu hình tunnel theo hướng dẫn bên dưới. Nếu cổng 8137 đang được dùng, đặt `C8BIT_PORT=8138` trong tệp `.env` cùng cấp với `compose.yaml`, chạy lại lệnh `up` và dùng cổng mới khi truy cập từ máy chủ.
+Script dùng Bash, curl, cmp và sed. Script chờ dịch vụ `web` báo `healthy`, đối chiếu trang chủ với `index.html` rồi in phiên bản và mã commit. Nếu cổng 8137 đang được dùng, đặt `C8BIT_PORT=8138` trong tệp `.env` cùng cấp với `compose.yaml`, chạy lại script và dùng cổng mới cho tunnel.
 
 ### Cập nhật sau mỗi lần push lên main
 
 ```bash
-cd "$HOME/C8bit" &&
-git pull --ff-only origin main &&
-docker compose up -d --build --wait &&
-docker compose ps
+"$HOME/C8bit/scripts/deploy.sh"
 ```
 
-Git lấy mã nguồn từ GitHub. Compose build image từ thư mục hiện tại rồi thay container khi có thay đổi. Không cần dừng game trước khi build. Để cập nhật cả image nền, chạy `docker compose build --pull && docker compose up -d --wait`. Xem nhật ký bằng `docker compose logs --tail=100 web`.
+Thay `$HOME/C8bit` bằng đường dẫn thực tế, ví dụ `/opt/C8bit`. Nếu bản cũ chưa có script, chạy `git pull --ff-only origin main` trong thư mục dự án một lần để lấy script.
+
+Mặc định script cập nhật bằng `git pull --ff-only origin main` trước khi build. Script dừng nếu đang ở nhánh khác hoặc có thay đổi chưa commit trong các tệp Git đang theo dõi. Dùng `--no-pull` để bỏ qua bước kiểm tra Git và cập nhật, rồi build trực tiếp mã hiện tại. Xem nhật ký trong thư mục dự án bằng `docker compose logs --tail=100 web`.
 
 ### Kết nối Cloudflare Tunnel
 

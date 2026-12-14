@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and test the Linux container
         run: |
-          docker compose up --build --wait --wait-timeout 90
+          ./scripts/deploy.sh --no-pull
           base=http://127.0.0.1:8137
           curl -fsS "$base/" | cmp - index.html
           for file in src/main.js src/styles/main.css favicon.ico favicon.svg site.webmanifest robots.txt sitemap.xml images/c8bit-share.png; do
