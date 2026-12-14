@@ -3,6 +3,7 @@ dist/
 build/
 tmp/
 .env
+compose.override.yaml
 *.log
 .DS_Store
 .claude/settings.local.json

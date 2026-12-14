@@ -1,0 +1,7 @@
+name: c8bit
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${C8BIT_PORT:-8137}:80"

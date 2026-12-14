@@ -9,7 +9,63 @@ tranh, tiếng ồn thu hút kẻ địch, con tin cần giải cứu và đồn
 
 Kế hoạch và đặc tả chi tiết: [docs/PLAN.md](docs/PLAN.md) (các file con trong `docs/specs/`).
 
-## Chạy
+## Triển khai thủ công trên Linux bằng Docker Compose
+
+Server cần Git, Docker Engine và Docker Compose có hỗ trợ `--wait`. Game chạy bằng Nginx trong container. Server không cần cài Node.js, npm hoặc Python. GitHub Actions chỉ kiểm tra bản build trong môi trường CI. Server chỉ cập nhật khi bạn chạy lệnh.
+
+### Lần đầu
+
+SSH vào server bằng tài khoản có quyền chạy Docker và đọc repository. Nếu đã có thư mục Git của dự án, chuyển đến thư mục đó và dùng các lệnh cập nhật ở phần tiếp theo.
+
+```bash
+docker compose version
+git clone --branch main https://github.com/mrchoo1610/C8bit.git "$HOME/C8bit"
+cd "$HOME/C8bit"
+docker compose up -d --build --wait
+docker compose ps
+curl -I http://127.0.0.1:8137/
+```
+
+Khi dịch vụ `web` báo `healthy` và trang chủ trả HTTP 200, trỏ reverse proxy chạy trên cùng máy tới `http://127.0.0.1:8137`. Nếu cổng đã có dịch vụ khác dùng, đặt `C8BIT_PORT=8138` trong tệp `.env` cùng cấp với `compose.yaml`, chạy lại lệnh `up` và dùng cổng mới ở proxy.
+
+### Cập nhật sau mỗi lần push lên main
+
+```bash
+cd "$HOME/C8bit" &&
+git pull --ff-only origin main &&
+docker compose up -d --build --wait &&
+docker compose ps
+```
+
+Git lấy mã nguồn từ GitHub. Compose build image từ thư mục hiện tại rồi thay container khi có thay đổi. Không cần dừng game trước khi build. Để cập nhật cả image nền Nginx, chạy `docker compose build --pull && docker compose up -d --wait`. Xem nhật ký bằng `docker compose logs --tail=100 web`.
+
+### Kết nối tên miền
+
+Trỏ DNS của `c8bit.mimehub.top` về server. Nếu Nginx chạy trực tiếp trên máy Linux, thêm khối sau vào server block của tên miền và cấu hình HTTPS tại proxy.
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8137;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+Nếu proxy chạy trong container riêng, hãy cho hai dịch vụ dùng chung mạng Docker. Ví dụ dưới đây giả định proxy đang dùng mạng `proxy`. Tạo `compose.override.yaml` trên server, thay `proxy` bằng tên mạng thực tế rồi chạy lại `docker compose up -d --build --wait`. Đặt địa chỉ đích của proxy là `http://c8bit-web:80`.
+
+```yaml
+services:
+  web:
+    networks:
+      proxy:
+        aliases: [c8bit-web]
+networks:
+  proxy:
+    external: true
+```
+
+## Chạy khi phát triển
 Cần Python 3 (server tĩnh) — ES modules không chạy được qua `file://`.
 ```
 npm run serve        # = python scripts/serve.py  (cổng 8137, gửi Cache-Control: no-store)

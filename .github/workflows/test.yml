@@ -3,6 +3,26 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the Linux container
+        run: |
+          docker compose up --build --wait --wait-timeout 90
+          base=http://127.0.0.1:8137
+          curl -fsS "$base/" | cmp - index.html
+          for file in src/main.js src/styles/main.css favicon.ico favicon.svg site.webmanifest robots.txt sitemap.xml images/c8bit-share.png; do
+            curl -fsS "$base/$file" | cmp - "$file"
+          done
+          curl -fsSI "$base/src/main.js" | grep -iE '^Content-Type: (application|text)/javascript'
+          curl -fsSI "$base/site.webmanifest" | grep -i '^Content-Type: application/manifest+json'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/tests/browser/")" = 404
+      - if: failure()
+        run: docker compose logs web
+      - if: always()
+        run: docker compose down
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!docker/
+!index.html
+!favicon.ico
+!favicon.svg
+!robots.txt
+!sitemap.xml
+!site.webmanifest
+!src/
+!icons/
+!images/
