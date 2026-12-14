@@ -8,6 +8,7 @@ import { createSkyline } from './skyline.js';
 import { cycleChoice, SCALE_CHOICES, TOUCH_CHOICES } from '../services/settings.js';
 import { floorTimeRows, formatFloorTime, resultRows, starCriteria, starRating } from './results.js';
 import { formatTime } from './ui-math.js';
+import { ACTIONS, actionKey, DEFAULT_KEYS, keyName, validKey } from '../services/bindings.js';
 
 const SEG = 10; // slider segments
 
@@ -181,12 +182,17 @@ function helpView(ctx) {
   const sc = ctx.sc;
   const node = el('div', 'scr dialog plate help');
   const cols = el('div', 'cols');
-  cols.append(helpRows('MÁY TÍNH', DESKTOP_HELP, sc), helpRows('ĐIỆN THOẠI', MOBILE_HELP, sc));
+  const keys = ctx.h.settings.value('bindings');
+  const desktop = DESKTOP_HELP.map(([label, text]) => [
+    label.replace(/WASD|SHIFT|\b[REGHQ12F]\b/g, k => k === 'WASD'
+      ? [...'wasd'].map(id => keyName(keys[id])).join('') : keyName(keys[k.toLowerCase()])), text,
+  ]);
+  cols.append(helpRows('MÁY TÍNH', desktop, sc), helpRows('ĐIỆN THOẠI', MOBILE_HELP, sc));
   const tips = plate('col tips');
   tips.append(el('div', 'ch').appendChild(ptext('MẸO', { scale: sc.body, color: THEME.amber })).parentNode);
   for (const t of TIPS) {
     const r = el('div', 'tip');
-    r.append(iconEl('play', { scale: Math.max(1, sc.body - 1), color: THEME.amberDim }), ptext(t, { scale: sc.body, color: THEME.hudText }));
+    r.append(iconEl('play', { scale: Math.max(1, sc.body - 1), color: THEME.amberDim }), ptext(t.replace('BẤM E.', 'BẤM ' + keyName(keys.e) + '.'), { scale: sc.body, color: THEME.hudText }));
     tips.append(r);
   }
   const { box, items } = itemList([{ id: 'back', kind: 'button', label: 'QUAY LẠI', primary: true }], sc, ctx, 'menu row');
@@ -208,10 +214,11 @@ function settingsView(ctx) {
     { id: 'colorblind', kind: 'toggle', label: 'MÀU CHO NGƯỜI MÙ MÀU' },
     { id: 'touch', kind: 'choice', label: 'ĐIỀU KHIỂN CẢM ỨNG' },
     { id: 'haptics', kind: 'toggle', label: 'RUNG KHI CHẠM' },
+    { id: 'bindings', kind: 'button', label: 'ĐỔI PHÍM' },
     { id: 'back', kind: 'button', label: 'QUAY LẠI', primary: true },
   ];
-  const { box, items } = itemList(defs.slice(0, -1), sc, ctx, 'menu grid');
-  const backList = itemList(defs.slice(-1), sc, ctx, 'menu row');
+  const { box, items } = itemList(defs.slice(0, -2), sc, ctx, 'menu grid');
+  const backList = itemList(defs.slice(-2), sc, ctx, 'menu row');
   const all = [...items, ...backList.items];
   const byId = Object.fromEntries(all.map((i) => [i.def.id, i]));
   const refresh = () => {
@@ -236,7 +243,58 @@ function settingsView(ctx) {
   node.append(heading('CÀI ĐẶT', sc), box, backList.box);
   refresh();
   const back = () => ctx.go(ctx.from ?? 'title');
-  return { node, items: all, activate: back, adjust, back, refresh };
+  return { node, items: all, activate: id => id === 'bindings' ? ctx.go(id, { from: ctx.from }) : back(), adjust, back, refresh };
+}
+
+function bindingsView(ctx) {
+  const { sc, h: { settings } } = ctx;
+  const node = el('div', 'scr dialog plate bindings');
+  const hint = el('div', 'binding-hint');
+  hint.setAttribute('role', 'status');
+  const defs = Object.entries(ACTIONS).map(([id, label]) => ({ id, label, kind: 'button' }));
+  const { box, items } = itemList(defs, sc, ctx, 'menu binding-grid');
+  const footer = itemList([
+    { id: 'reset', label: 'MẶC ĐỊNH', kind: 'button' },
+    { id: 'back', label: 'QUAY LẠI', kind: 'button' },
+  ], sc, ctx, 'menu row');
+  node.append(heading('ĐỔI PHÍM', sc), hint, box, footer.box);
+  let pending = null;
+  const labels = items.map(item => {
+    const label = el('kbd', 'binding-value');
+    item.el.append(label);
+    return label;
+  });
+  function refresh(message = 'Chọn thao tác rồi nhấn phím mới. Esc để hủy.') {
+    hint.textContent = message;
+    const keys = settings.value('bindings');
+    items.forEach(({ def }, i) => {
+      labels[i].textContent = pending === def.id ? '…' : keyName(keys[def.id]);
+    });
+  }
+  const back = () => ctx.go('settings', { from: ctx.from });
+  function activate(id) {
+    if (id === 'back') return back();
+    if (id === 'reset') {
+      pending = null;
+      settings.set('bindings', DEFAULT_KEYS);
+      return refresh('Đã khôi phục phím mặc định.');
+    }
+    pending = id;
+    refresh('Nhấn phím mới cho ' + ACTIONS[id] + '. Esc để hủy.');
+  }
+  function capture(key) {
+    if (key !== 'escape') {
+      if (!validKey(key)) return refresh('Dùng A–Z (trừ M, N, P), 0–9, Shift hoặc Space.');
+      const keys = settings.value('bindings');
+      const used = actionKey(keys, key);
+      if (used && used !== pending) return refresh('Phím đã dùng cho ' + ACTIONS[used] + '. Chọn phím khác.');
+      settings.set('bindings', { ...keys, [pending]: key });
+    }
+    pending = null;
+    refresh();
+  }
+  refresh();
+  return { node, items: [...items, ...footer.items], activate, back, adjust() {}, capture, capturing: () => !!pending };
 }
 
 function fullscreenItems() {
@@ -330,6 +388,7 @@ export const VIEWS = {
   title: titleView,
   help: helpView,
   settings: settingsView,
+  bindings: bindingsView,
   pause: pauseView,
   gameOver: (ctx) => resultsView(ctx, false),
   victory: (ctx) => resultsView(ctx, true),

@@ -1,5 +1,6 @@
 // User settings: one localStorage key (c8bit.settings), validated on load, migrated from the older single keys.
 // Pure logic + an injectable storage, so it is unit-tested without a DOM. Subscribers get every change (apply live).
+import { DEFAULT_KEYS, validateKeys } from './bindings.js';
 export const SETTINGS_KEY = 'c8bit.settings';
 const LEGACY = { volume: 'c8bit.volume', shake: 'c8bit.shake', muted: 'c8bit.muted' };
 
@@ -7,6 +8,7 @@ export const SCALE_CHOICES = Object.freeze(['auto', 2, 3, 4]);
 export const TOUCH_CHOICES = Object.freeze(['auto', 'on', 'off']);
 
 export const DEFAULTS = Object.freeze({
+  bindings: DEFAULT_KEYS,
   volume: 0.6, // 0..1
   muted: false,
   shake: true,
@@ -25,6 +27,7 @@ export function validate(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const vol = Number(r.volume);
   return {
+    bindings: validateKeys(r.bindings),
     volume: typeof r.volume === 'number' && Number.isFinite(vol) ? Math.round(Math.min(1, Math.max(0, vol)) * 100) / 100 : DEFAULTS.volume,
     muted: bool(r.muted, DEFAULTS.muted),
     shake: bool(r.shake, DEFAULTS.shake),

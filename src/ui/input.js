@@ -1,4 +1,5 @@
 // Keyboard + mouse -> input object (shape in docs/specs/01-data-model.md).
+import { actionKey, DEFAULT_KEYS } from '../services/bindings.js';
 const MOVE_KEYS = {
   w: [0, -1], arrowup: [0, -1],
   s: [0, 1], arrowdown: [0, 1],
@@ -19,7 +20,7 @@ export function debugAction(key, enabled, ui, game) {
  * camera = { x, y, zoom, ox, oy }: zoom = screen px per world unit, ox/oy = world position of the view's top-left corner.
  * Call `sample()` once per frame (updates aim from the camera), `consumeEdges()` after each update step.
  */
-export function createInput(canvas, camera) {
+export function createInput(canvas, camera, bindings = () => DEFAULT_KEYS) {
   const keys = new Set();
   const mouse = { sx: 0, sy: 0, inside: false };
   let mouseHeld = false;
@@ -30,8 +31,12 @@ export function createInput(canvas, camera) {
     weaponSelect: -1, // edge: 0/1 = direct weapon slot, -1 = none
   };
 
+  // Shift changes the printed digit on many layouts, including on keyup.
+  const mappedKey = e => actionKey(bindings(), /^Digit[0-9]$/.test(e.code) ? e.code.slice(-1) : e.key.toLowerCase());
   const onKeyDown = (e) => {
-    const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = mappedKey(e);
+    if (!k) return;
     if (!e.repeat) {
       if (k === 'e') input.interact = true;
       else if (k === 'r') input.reload = true;
@@ -43,9 +48,9 @@ export function createInput(canvas, camera) {
       else if (k === '2') input.weaponSelect = 1;
     }
     keys.add(k);
-    if (k in MOVE_KEYS || k === ' ') e.preventDefault();
+    if (k in MOVE_KEYS || e.key === ' ') e.preventDefault();
   };
-  const onKeyUp = (e) => keys.delete(e.key.toLowerCase());
+  const onKeyUp = (e) => keys.delete(mappedKey(e));
   const clear = () => {
     keys.clear();
     mouseHeld = false;

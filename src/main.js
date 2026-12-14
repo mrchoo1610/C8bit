@@ -46,7 +46,7 @@ const view = { w: 0, h: 0 };
 let hudBounds = { safe: null, reserve: null }; // CSS px: area between the HUD plates + touch-button box (intel arrows)
 let layoutTouch = false;
 const camera = { x: 0, y: 0, zoom: 1 };
-const inputCtl = createInput(canvas, camera);
+const inputCtl = createInput(canvas, camera, () => settings.value('bindings'));
 
 let game = null;
 let ui = 'title'; // title | playing | paused | over

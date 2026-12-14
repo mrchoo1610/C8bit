@@ -4,6 +4,19 @@ import {
   floorKindLabel, floorLabel, formatAmmo, formatHostages, hpColor, hpSegments, messageAlpha,
 } from '../../src/ui/hud-format.js';
 import { THEME } from '../../src/ui/theme.js';
+import { measureText } from '../../src/ui/pixel/font.js';
+import { PLATE } from '../../src/ui/hud-layout.js';
+import { objectiveParts as objectiveLine } from '../../src/ui/hud-format.js';
+
+test('objective counters leave room for office label and hostage icon', () => {
+  assert.ok(measureText('F5 · VĂN PHÒNG') + 4 <= PLATE.objective.w - 48);
+  assert.ok(20 + measureText('99 ') + 1 + measureText('2') <= 44);
+  for (const cleared of [true, false]) {
+    const parts = objectiveLine(12, cleared, 2, 3);
+    const width = parts.reduce((sum, p) => sum + measureText(p.text) + 1 + (p.icon ? 10 : 0), 0);
+    assert.ok(width <= PLATE.objective.w - 8);
+  }
+});
 
 test('hpColor shifts green -> amber -> red', () => {
   assert.equal(hpColor(100), THEME.safe);
@@ -62,6 +75,7 @@ test('reloadProgress, magGrid, floorStates', async () => {
   assert.equal(objectiveParts(3, false, 1, 2).map((p) => p.text).join(''), 'ĐỊCH 3 · CON TIN 1/2');
   assert.equal(objectiveParts(0, true, 2, 2)[0].text, 'AN TOÀN');
   assert.equal(objectiveParts(2, false, 0, 0).length, 1);
+  assert.equal(objectiveParts(0, true, 2, 2).at(-1).icon, 'hostage');
   assert.equal(messageTone('BẠN ĐÃ HY SINH'), 'danger');
   assert.equal(messageTone('ALPHA-2: ĐỊCH HƯỚNG 2 GIỜ'), 'amber');
   assert.equal(messageTone('TẦNG 2/5'), 'text');

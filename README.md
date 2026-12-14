@@ -7,6 +7,8 @@ tranh, tiếng ồn thu hút kẻ địch, con tin cần giải cứu và đồn
 
 **v0.2.3** — Trên điện thoại, **Bắt đầu** sẽ yêu cầu toàn màn hình rồi khóa màn hình ngang nếu trình duyệt hỗ trợ. Khi về menu, game nhả khóa xoay. Nếu iPhone vẫn hiện thanh công cụ, chọn **Chia sẻ → Thêm vào Màn hình chính**, bật **Mở dưới dạng ứng dụng web** nếu có rồi mở C8bit bằng biểu tượng mới. Tắt khóa hướng dọc và xoay máy nếu màn hình vẫn đứng.
 
+**v0.2.4** — Vào **Cài đặt → Đổi phím**, chọn thao tác rồi nhấn phím mới. Esc hủy lựa chọn. **Mặc định** chỉ đặt lại bàn phím. Các phím mũi tên vẫn dùng được. Bảng mục tiêu hiển thị số địch đội đã hạ trong ván, đồng đội còn sống và số con tin đã cứu trên tầng.
+
 Kế hoạch và đặc tả chi tiết: [docs/PLAN.md](docs/PLAN.md) (các file con trong `docs/specs/`).
 
 ## Triển khai thủ công trên Linux bằng Docker Compose

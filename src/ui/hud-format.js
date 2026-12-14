@@ -73,7 +73,7 @@ export function floorStates(floorIndex, total) {
 /** Objective line pieces: [{ text, tone }] with tone 'danger' | 'safe' | 'text' | 'muted'. */
 export function objectiveParts(enemies, cleared, rescued, hostageTotal) {
   const parts = [cleared ? { text: 'AN TOÀN', tone: 'safe' } : { text: `ĐỊCH ${enemies}`, tone: 'danger' }];
-  if (hostageTotal > 0) parts.push({ text: ' · ', tone: 'muted' }, { text: `CON TIN ${formatHostages(rescued, hostageTotal)}`, tone: 'text' });
+  if (hostageTotal > 0) parts.push({ text: ' · ', tone: 'muted' }, { icon: 'hostage', text: `CON TIN ${formatHostages(rescued, hostageTotal)}`, tone: 'text' });
   return parts;
 }
 

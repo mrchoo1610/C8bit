@@ -81,6 +81,8 @@ export function createHud(canvas, minimap) {
     return {
       floor: `F${state.floorIndex + 1}`,
       kind: floorKindLabel(state.floor.kind),
+      kills: state.stats.kills,
+      mates: state.roster.filter(mate => !mate.dead).length,
       parts: objectiveParts(enemiesRemaining(state), isFloorCleared(state), rescued, state.floor.hostageSpawns?.length ?? 0),
     };
   }
@@ -92,7 +94,7 @@ export function createHud(canvas, minimap) {
   /** Cheap signature of the displayed values; a change forces a redraw before the 15 Hz tick. */
   function signature(state, feed) {
     const p = state.player;
-    const m = (state.roster ?? []).map((r) => {
+    const m = state.stats.kills + ':' + (state.roster ?? []).map((r) => {
       const a = state.actors.find((x) => x.id === r.id);
       return `${r.dead ? 1 : 0}${a ? Math.ceil(a.hp) : ''}`;
     }).join(',');

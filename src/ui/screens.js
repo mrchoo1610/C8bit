@@ -114,6 +114,12 @@ export function createScreens(handlers) {
   };
 
   window.addEventListener('keydown', (e) => {
+    if (cur?.view.capturing?.()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) cur.view.capture(e.key.toLowerCase());
+      return;
+    }
     if (!cur || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target instanceof HTMLAnchorElement && e.key === 'Enter') return;
     const key = navKey(e.key);
@@ -123,6 +129,7 @@ export function createScreens(handlers) {
     e.stopImmediatePropagation(); // the game's own keydown handlers (pause toggle etc.) must not see menu keys
     cur.menu = step.menu;
     paintSelection();
+    cur.view.items[cur.menu.sel]?.el.scrollIntoView({ block: 'nearest' });
     perform(step.action);
   }, true);
 

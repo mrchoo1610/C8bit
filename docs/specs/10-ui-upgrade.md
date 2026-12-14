@@ -143,4 +143,8 @@ decoration.
 - **Screenshots at desktop and 375x812:** checked (door swing frames, muzzle light, glows, reload / flinch strips, touch icons).
 
 ---
+### Follow-up (v0.2.4)
+
+The two missing features recorded in the P13 review are now implemented. The objective panel counts team kills across floors, living teammates and current-floor rescues. Settings supports 13 remappable gameplay actions, stored in `c8bit.settings`. Arrow keys, menu navigation, pause, audio and debug shortcuts stay fixed. The help screen reads the saved bindings. Real-device frame rate and touch checks remain open in the plan.
+
 ← Back to [PLAN.md](../PLAN.md)

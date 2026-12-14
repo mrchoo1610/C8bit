@@ -107,6 +107,15 @@ Implement ONE phase at a time; do not start the next phase before the current on
 
 Playable milestones include **P4** (sandbox), **P7** (first encounter), **P9** (full game loop), **P12** (release), **P13** (UI upgrade), **P14c** (interactive environments) and **P15** (stability).
 
+### Follow-up after P15 (v0.2.4)
+
+All 24 phase rows above are marked complete. The [P13 review](specs/10-ui-upgrade.md) identified two remaining features.
+
+- [x] P13a — objective icons and counts for team kills, surviving teammates and rescued hostages.
+- [x] P13c — persistent keyboard remapping with conflict checks, cancel and reset.
+- [ ] Verify sustained 60 fps on a laptop during play. CPU timing alone does not establish displayed frame rate.
+- [ ] Verify simultaneous touch controls on real phones, including landscape with browser toolbars and fullscreen transitions on iPhone and Android.
+
 ## 4. Definition of done
 - `npm test` passes (all tests in [08 — Testing](specs/08-testing.md)).
 - `npm run serve`, open http://localhost:8137 → title screen → playable: move, aim, shoot, reload, doors, flashbang,

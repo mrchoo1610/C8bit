@@ -34,6 +34,10 @@ export function drawPlate(g, r) {
 function drawParts(g, parts, x, y, outline = false) {
   let cx = x;
   for (const p of parts) {
+    if (p.icon) {
+      drawIcon(g, p.icon, cx, y, TONE[p.tone]);
+      cx += 10;
+    }
     cx += drawText(g, p.text, cx, y, { color: TONE[p.tone] ?? THEME.hudText, outline }) + 1;
   }
   return cx;
@@ -42,7 +46,11 @@ function drawParts(g, parts, x, y, outline = false) {
 /** Top-left: floor / zone label and the objective line. d = { floor, kind, parts }. */
 export function drawObjective(g, r, d) {
   drawPlate(g, r);
-  drawText(g, `⌜ ${d.floor} · ${d.kind} ⌝`, r.x + 4, r.y + 8, { color: THEME.amber });
+  drawText(g, `${d.floor} · ${d.kind}`, r.x + 4, r.y + 8, { color: THEME.amber });
+  drawParts(g, [
+    { icon: 'skull', text: String(d.kills) + ' ', tone: 'text' },
+    { icon: 'helmet', text: String(d.mates), tone: 'team' },
+  ], r.x + r.w - 48, r.y + 8);
   drawParts(g, d.parts, r.x + 4, r.y + 20);
 }
 

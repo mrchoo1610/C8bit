@@ -199,6 +199,11 @@ body {
 .menu.row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .menu.row .mi { width: auto; min-width: 180px; }
 
+.binding-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+.binding-grid .mi { justify-content: flex-start; }
+.binding-value { margin-left: auto; color: var(--amber); font-size: 16px; }
+.binding-hint { position: sticky; top: 0; z-index: 1; background: #101a1b; padding: 8px; text-align: center; }
+
 .menu.grid {
   display: grid;
   grid-auto-flow: column;

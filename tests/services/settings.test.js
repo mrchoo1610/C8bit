@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { actionKey, DEFAULT_KEYS, validateKeys } from '../../src/services/bindings.js';
 import assert from 'node:assert/strict';
 import { createSettings, cycleChoice, DEFAULTS, legacyValues, loadSettings, saveSettings, SCALE_CHOICES, SETTINGS_KEY, validate } from '../../src/services/settings.js';
 
@@ -9,6 +10,23 @@ const mem = (init = {}) => {
 
 test('defaults when storage is empty', () => {
   assert.deepEqual(loadSettings(mem()), { ...DEFAULTS });
+});
+
+test('bindings persist, free the old key and leave arrow controls intact', () => {
+  const store = mem();
+  createSettings(store).set('bindings', { ...DEFAULT_KEYS, w: 'i', r: ' ' });
+  const keys = loadSettings(store).bindings;
+  assert.equal(actionKey(keys, 'i'), 'w');
+  assert.equal(actionKey(keys, 'w'), null);
+  assert.equal(actionKey(keys, ' '), 'r');
+  assert.equal(actionKey(keys, 'arrowup'), 'arrowup');
+});
+
+test('invalid or duplicate bindings fall back to a working keyboard', () => {
+  for (const key of ['p', 'm', 'n', 'Escape', 's', 'f1', null]) {
+    assert.equal(validateKeys({ ...DEFAULT_KEYS, w: key }), DEFAULT_KEYS);
+  }
+  assert.equal(validateKeys({ w: 'i' }), DEFAULT_KEYS);
 });
 
 test('save then load round-trips', () => {
